@@ -102,5 +102,5 @@ Use a made-up person. Tick these off on the live site, on a phone as well as a l
 - [ ] The dashboard now says **Opened**.
 - [ ] Add one of each: letter, memory, festival, anniversary, other. A festival sent to two people gives two links.
 - [ ] Add an event for tomorrow. An email arrives after 8 PM, and another after 8 AM on the day.
-- [ ] If you connected Drive, the photo is in the folder **Occasions originals**.
+- [ ] If you connected Drive, the photo is in the folder **WithLove originals**.
 - [ ] Delete the made-up person: archive them first, then delete.

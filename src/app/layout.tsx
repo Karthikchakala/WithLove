@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "Open it when you have a quiet minute.",
   // Link previews need a full address for their picture. They never carry a name.
   metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
-  openGraph: { title: "Something for you", description: "Open it when you have a quiet minute." },
+  openGraph: { siteName: "WithLove", title: "Something for you", description: "Open it when you have a quiet minute." },
   twitter: { card: "summary_large_image" },
   robots: { index: false, follow: false },
 };

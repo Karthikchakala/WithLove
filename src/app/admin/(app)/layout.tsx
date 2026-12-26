@@ -5,10 +5,11 @@ import { requireOwner } from "@/lib/auth";
 import { LOCAL_TEST_MODE } from "@/lib/config";
 import { signOutAction } from "../actions";
 import "../admin.css";
+import { LogoMark, Wordmark } from "@/components/Brand";
 import { ThemeButton } from "@/components/ThemeButton";
 import { NavLink } from "./NavLink";
 
-export const metadata: Metadata = { title: { default: "Dashboard", template: "%s | Dashboard" } };
+export const metadata: Metadata = { title: { default: "Dashboard | WithLove", template: "%s | WithLove" } };
 
 export default async function Layout({ children }: { children: ReactNode }) {
   await requireOwner();
@@ -18,11 +19,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <p className="bg-[#34203f] px-4 py-2 text-center text-white">Local test mode. Data stays on this computer.</p>
       )}
       <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
-        <nav className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-2 sm:px-6">
-          <Link href="/admin" aria-label="Occasions" className="mr-1 flex min-h-11 items-center gap-2 sm:mr-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="" width={34} height={34} />
-            <span className="hidden font-title text-xl sm:inline">Occasions</span>
+        <nav className="mx-auto flex max-w-5xl items-center gap-0.5 px-3 py-2 sm:gap-1 sm:px-6">
+          <Link href="/admin" aria-label="WithLove" className="mr-1 flex min-h-11 shrink-0 items-center gap-2 md:mr-4">
+            <LogoMark size={36} />
+            <Wordmark className="hidden font-title text-xl md:inline" />
           </Link>
           {/* On a phone the logo is the way home, which leaves room for the rest. */}
           <span className="hidden sm:inline"><NavLink href="/admin" exact>Home</NavLink></span>

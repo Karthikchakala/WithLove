@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { LogoMark, Wordmark } from "@/components/Brand";
 import { ThemeButton } from "@/components/ThemeButton";
 import { signInAction } from "../actions";
 import "../admin.css";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in | WithLove" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ blocked?: string; failed?: string }> }) {
   const { blocked, failed } = await searchParams;
@@ -11,9 +12,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     <main className="grid min-h-svh place-items-center px-5">
       <ThemeButton className="absolute top-3 right-3" />
       <form action={signInAction} className="reveal panel w-full max-w-sm px-6 py-10 text-center sm:px-10">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="" width={72} height={72} className="mx-auto mb-5" />
-        <h1 className="font-title text-4xl">Occasions</h1>
+        <LogoMark size={80} className="mx-auto mb-5" />
+        <h1 className="font-title text-4xl"><Wordmark /></h1>
         <p className="mt-3 text-muted">A private dashboard. Only the owner's Google account can open it.</p>
         {(blocked || failed) && (
           <p role="alert" className="mt-5 rounded-xl bg-danger/10 px-4 py-3 text-danger">

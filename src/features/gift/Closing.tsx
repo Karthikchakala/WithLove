@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoMark, Wordmark } from "@/components/Brand";
 import { ThemeButton } from "@/components/ThemeButton";
 import styles from "./gift.module.css";
 
@@ -12,6 +13,7 @@ export function Closing({ name, from }: { name: string; from: string | null }) {
       </svg>
       <p>Made for {name}{from && ` by ${from}`}</p>
       <button className={styles.again} onClick={() => { window.scrollTo(0, 0); location.reload(); }}>Open it again</button>
+      <div className={styles.brand}><LogoMark size={26} /><Wordmark /></div>
       <div><ThemeButton /></div>
     </footer>
   );

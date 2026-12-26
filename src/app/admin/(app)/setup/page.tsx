@@ -57,7 +57,7 @@ export default async function Page() {
       <section className="mt-12">
         <SectionTitle>Original photos</SectionTitle>
         <div className="panel space-y-3 p-5">
-          <p>{photos.originals} of {photos.photos} photos have a full-size copy in your Google Drive, in a folder called Occasions originals.</p>
+          <p>{photos.originals} of {photos.photos} photos have a full-size copy in your Google Drive, in a folder called WithLove originals.</p>
           {driveCanConnect() ? (
             <a href="/admin/api/drive/connect" className="btn-quiet">Connect Google Drive</a>
           ) : (

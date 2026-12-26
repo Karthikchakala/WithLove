@@ -5,7 +5,7 @@ import { required, setting } from "./config";
 /** Full-size originals, in the owner's own Google Drive. This access covers only files the app itself added. */
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const FOLDER = "Occasions originals";
+const FOLDER = "WithLove originals";
 const FOLDER_TYPE = "application/vnd.google-apps.folder";
 
 export const driveCanConnect = () => Boolean(setting("GOOGLE_DRIVE_CLIENT_ID") && setting("GOOGLE_DRIVE_CLIENT_SECRET"));

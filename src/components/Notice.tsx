@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LogoMark, Wordmark } from "./Brand";
 import { GiftBox } from "./GiftBox";
 import styles from "./notice.module.css";
 
@@ -10,6 +11,7 @@ export function Notice({ title, children, action }: { title: string; children: R
       <h1>{title}</h1>
       <p>{children}</p>
       {action}
+      <div className={styles.brand}><LogoMark size={28} /><Wordmark /></div>
     </main>
   );
 }

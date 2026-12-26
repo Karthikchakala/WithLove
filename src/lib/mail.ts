@@ -21,7 +21,7 @@ export async function emailOwner(mail: Mail): Promise<void> {
     socketTimeout: 20_000,
   });
   try {
-    await gmail.sendMail({ from: { name: "Occasions", address: user }, to: owner, ...mail });
+    await gmail.sendMail({ from: { name: "WithLove", address: user }, to: owner, ...mail });
   } finally {
     gmail.close();
   }

@@ -145,4 +145,5 @@
 @keyframes ease-in { from { opacity: 0; transform: translateY(1.75rem) scale(0.97); } }
 @keyframes beat { 0%, 30%, 100% { transform: none; } 12% { transform: scale(1.16); } 20% { transform: scale(0.98); } }
 
+.brand { --wordmark: var(--closing, var(--rose)); display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1.75rem; font-family: var(--font-display), Georgia, serif; font-size: 1.05rem; }
 .closing :global(.theme-button) { margin-top: 0.5rem; color: inherit; }

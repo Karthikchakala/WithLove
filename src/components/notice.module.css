@@ -45,3 +45,5 @@
   83% { transform: translateY(-11px) rotate(11deg); }
   90% { transform: none; }
 }
+
+.brand { display: flex; align-items: center; gap: 0.5rem; margin-top: 2.5rem; font-family: var(--font-display), Georgia, serif; font-size: 1.15rem; }
