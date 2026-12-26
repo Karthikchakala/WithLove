@@ -21,7 +21,7 @@ export const isEventKind = (value: string): value is EventKind => EVENT_KINDS.so
 export const PAGE_BUILT: Record<EventKind, boolean> = {
   birthday: true,
   letter: true,
-  memory: false,
+  memory: true,
   festival: false,
   anniversary: false,
   other: false,
@@ -97,6 +97,7 @@ export const isForOnePerson = (kind: EventKind) => kind === "birthday" || kind =
 export const cardEdit = z.strictObject({
   title: text(120),
   date: date.nullable().default(null),
+  happenedOn: optionalDate,
   partnerName: optional(text(120)),
   ...page,
   ...settings,

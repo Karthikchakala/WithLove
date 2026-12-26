@@ -15,6 +15,10 @@ export function CardEditForm({ card, templates }: { card: CardDetail; templates:
   const [date, setDate] = useState(
     card.month ? { day: String(card.day), month: String(card.month), year: card.startYear ? String(card.startYear) : "" } : NO_DATE,
   );
+  const [happenedOn, setHappenedOn] = useState(() => {
+    const [year, month, day] = card.content.happenedOn?.split("-").map((n) => String(Number(n))) ?? [];
+    return year && month && day ? { day, month, year } : NO_DATE;
+  });
   const [page, setPage] = useState<PageDraft>({
     message: card.content.message ?? "",
     from: card.content.from ?? "",
@@ -41,7 +45,7 @@ export function CardEditForm({ card, templates }: { card: CardDetail; templates:
       onSubmit={(e) => {
         e.preventDefault();
         startSaving(async () => {
-          const result = await updateCardAction(card.id, { title, partnerName, date: readDate(date, dateOptional), ...readPage(page) });
+          const result = await updateCardAction(card.id, { title, partnerName, date: readDate(date, dateOptional), happenedOn: readDate(happenedOn, true), ...readPage(page) });
           setErrors("errors" in result ? result.errors : {});
           setSaved(!("errors" in result));
         });
@@ -53,10 +57,11 @@ export function CardEditForm({ card, templates }: { card: CardDetail; templates:
       {card.kind === "anniversary" && (
         <Field label="Partner's name (optional)" error={errors.partnerName}>{(p) => <input {...p} className="input" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />}</Field>
       )}
+      {card.kind === "memory" && <DateField legend="When it happened (optional)" name="happenedOn" value={happenedOn} onChange={setHappenedOn} errors={errors} />}
       <DateField legend={dateText.legend} name="date" value={date} onChange={setDate} errors={errors} hint={dateText.hint} yearLabel={dateText.year} />
       <PageFields kind={card.kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} />
       {card.sharedWith > 1 && (
-        <p className="text-muted">This event is for {card.sharedWith} people. Title, date and reminders change for everyone; the message, photos and song change only here.</p>
+        <p className="text-muted">This event is for {card.sharedWith} people. Title, dates and reminders change for everyone; the message, photos and song change only here.</p>
       )}
       <FormMessage errors={errors} />
       <div className="flex items-center gap-4">

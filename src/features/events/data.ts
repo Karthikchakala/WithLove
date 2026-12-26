@@ -192,7 +192,7 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
         await insertCard(tx, {
           eventId: event!.id, kind, personId, occursOn,
           year: Number((occursOn ?? today).slice(0, 4)),
-          content: contentOf(input, kind === "memory" && input.happenedOn ? isoDate(input.happenedOn) : null),
+          content: contentOf(input, kind === "memory" ? input.happenedOn : null),
           track: input.track, templateId: input.templateId, photoIds: input.photoIds,
         }),
       );
@@ -202,11 +202,11 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
 }
 
 const isoDate = (d: { year: number | null; month: number; day: number }) => dateIn(d.year!, d.month, d.day);
-const contentOf = (p: Pick<CardEdit, "message" | "from" | "qualities">, happenedOn: string | null) => ({
+const contentOf = (p: Pick<CardEdit, "message" | "from" | "qualities">, happenedOn: CardEdit["happenedOn"]) => ({
   message: p.message,
   from: p.from,
   qualities: p.qualities,
-  happenedOn,
+  happenedOn: happenedOn && isoDate(happenedOn),
 });
 
 /** Turns the database's own rules into messages a person can act on. */
@@ -261,11 +261,17 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
       tx.query(
         `update cards set content = $2, track = $3, template_id = $4, template_snapshot = $5 where id = $1`,
         [
-          id, JSON.stringify(contentOf(edit, card.content.happenedOn ?? null)),
+          id, JSON.stringify(contentOf(edit, card.kind === "memory" ? edit.happenedOn : null)),
           edit.track ? JSON.stringify(edit.track) : null, edit.templateId, snapshot(edit.templateId),
         ],
       ),
     );
+    if (card.kind === "memory") {
+      // Everyone shared the same day, so their pages change together.
+      await tx.query(`update cards set content = content || jsonb_build_object('happenedOn', $2::text) where event_id = $1`, [
+        card.eventId, edit.happenedOn && isoDate(edit.happenedOn),
+      ]);
+    }
     await attachPhotos(tx, id, edit.photoIds);
   });
 }

@@ -6,7 +6,7 @@ import styles from "./gift.module.css";
 export type GiftPhoto = { src: string; width: number; height: number };
 
 /** Every photo uncropped and in the owner's order. Tapping one opens it full screen, where they can swipe. */
-export function Gallery({ id, photos }: { id: string; photos: GiftPhoto[] }) {
+export function Gallery({ id, title = "Your photos", photos }: { id: string; title?: string; photos: GiftPhoto[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const [isOpen, setOpen] = useState(false);
@@ -26,7 +26,7 @@ export function Gallery({ id, photos }: { id: string; photos: GiftPhoto[] }) {
 
   return (
     <section id={id} className={styles.gallery}>
-      <h2>Your photos</h2>
+      <h2>{title}</h2>
       <ul>
         {photos.map((photo, i) => (
           <li key={photo.src} style={{ "--ratio": photo.width / photo.height } as CSSProperties}>
@@ -83,7 +83,7 @@ export function Gallery({ id, photos }: { id: string; photos: GiftPhoto[] }) {
   );
 }
 
-const Arrow = ({ d }: { d: string }) => (
+export const Arrow = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" width={24} height={24} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d={d} />
   </svg>

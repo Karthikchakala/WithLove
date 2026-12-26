@@ -1,5 +1,6 @@
 import { BirthdayExperience } from "@/features/birthday/BirthdayExperience";
 import { LetterExperience } from "@/features/letter/LetterExperience";
+import { MemoryExperience } from "@/features/memory/MemoryExperience";
 import type { GiftCard } from "./load";
 
 type Props = {
@@ -15,5 +16,7 @@ export function GiftPage({ card, onBegin }: Props) {
       return <BirthdayExperience card={card} onBegin={onBegin} />;
     case "letter":
       return <LetterExperience card={card} onBegin={onBegin} />;
+    case "memory":
+      return <MemoryExperience card={card} onBegin={onBegin} />;
   }
 }

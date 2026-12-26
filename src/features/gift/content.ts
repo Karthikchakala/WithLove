@@ -19,6 +19,9 @@ export type GiftRow = {
 };
 
 const line = z.string().trim().min(1).nullable().catch(null);
+/** When a memory happened. */
+export const readHappenedOn = (content: unknown) => z.object({ happenedOn: z.iso.date() }).safeParse(content).data?.happenedOn ?? null;
+
 const contentSchema = z.object({ from: line, message: line });
 
 /** `photoBase` differs because friends and the owner load photos through different checks. */

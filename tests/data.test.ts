@@ -171,6 +171,28 @@ describe("links", () => {
     expect(await loadPublicCard(db, link, indiaNoon("2027-01-09"))).toEqual({ state: "locked", name: "Reader", opensOn: "2027-01-10" });
     expect(await loadPublicCard(db, link, indiaNoon("2027-01-10"))).toMatchObject({ state: "open" });
   });
+  it("open a memory with its photos and the day it happened, which changes for everyone", async () => {
+    const photo = await events.addMedia(db, { path: "trip.webp", width: 40, height: 30 });
+    const [one, two] = await create({
+      kind: "memory", personIds: [await person("M1"), await person("M2")], title: "Goa", message: "Again soon",
+      happenedOn: { month: 7, day: 14, year: 2025 }, photoIds: [photo],
+    });
+    await events.setStatus(db, one!, "ready");
+    const first = (await events.getCard(db, one!))!;
+    expect(await loadPublicCard(db, first.token)).toEqual({
+      state: "open",
+      card: {
+        kind: "memory", name: "M1", title: "Goa", happenedOn: "2025-07-14", message: "Again soon", from: null, track: null,
+        photos: [{ src: `/c/${first.token}/photos/${photo}`, width: 40, height: 30 }],
+      },
+    });
+
+    await events.updateCard(db, one!, editOf(first, { message: "Only M1", happenedOn: { month: 7, day: 15, year: 2025 } }), TODAY);
+    expect(await loadPreview(db, one!)).toMatchObject({ happenedOn: "2025-07-15", message: "Only M1" });
+    expect(await loadPreview(db, two!)).toMatchObject({ happenedOn: "2025-07-15", message: "Again soon" });
+    await events.updateCard(db, one!, editOf(first, { happenedOn: null }), TODAY);
+    expect(await loadPreview(db, two!)).toMatchObject({ happenedOn: null });
+  });
   it("can't be marked ready while that kind of page doesn't exist", async () => {
     const [id] = await create({ kind: "festival", personIds: [await person("Dead")], title: "Holi", date: { month: 3, day: 22, year: 2027 } });
     await expect(events.setStatus(db, id!, "ready")).rejects.toEqual(problem("form"));

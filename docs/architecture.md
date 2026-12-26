@@ -15,7 +15,7 @@ The app reminds the owner; the owner forwards the link by hand. **It never conta
 6. The owner forwards the link and marks it forwarded. The first tap on the page marks it opened.
 
 After a yearly event passes, opening the dashboard prepares next year's card as unfinished.
-Birthdays and letters have public pages so far (`PAGE_BUILT`). `src/features/gift/` holds what every page shares:
+Birthdays, letters and memories have public pages so far (`PAGE_BUILT`). `src/features/gift/` holds what every page shares:
 the link rules, photos (which load through the same checks as the page) and the song, a looping 30-second Apple
 preview that starts when the gift opens. To add a category, build its page, then add it to `gift/load.ts` and `GiftPage`.
 

@@ -2,9 +2,10 @@ import { z } from "zod";
 import { toBirthdayCard, type BirthdayCard, type BirthdayCardRow } from "@/features/birthday/card";
 import type { EventKind } from "@/features/events/schema";
 import type { LetterCard } from "@/features/letter/LetterExperience";
+import type { MemoryCard } from "@/features/memory/MemoryExperience";
 import { today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
-import { readGift } from "./content";
+import { readGift, readHappenedOn } from "./content";
 
 const ROW = `
   select c.event_kind as kind, e.title, c.year, c.content, c.track, c.template_id as "templateId", c.occurs_on::text as "occursOn", e.locked_until_date as locked,
@@ -15,12 +16,16 @@ const ROW = `
   from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
 type Row = BirthdayCardRow & { kind: EventKind; title: string; occursOn: string | null; locked: boolean };
 
-export type GiftCard = ({ kind: "birthday" } & BirthdayCard) | ({ kind: "letter" } & LetterCard);
+export type GiftCard = ({ kind: "birthday" } & BirthdayCard) | ({ kind: "letter" } & LetterCard) | ({ kind: "memory" } & MemoryCard);
 
-/** Null for categories whose page isn't built yet. */
+/** Null when there is no page to show yet. */
 function toCard(row: Row, photoBase: string): GiftCard | null {
   if (row.kind === "birthday") return { kind: "birthday", ...toBirthdayCard(row, photoBase) };
   if (row.kind === "letter") return { kind: "letter", ...readGift(row, photoBase), title: row.title };
+  // A memory is its photos, so without any there is nothing to show.
+  if (row.kind === "memory" && row.photos?.length) {
+    return { kind: "memory", ...readGift(row, photoBase), title: row.title, happenedOn: readHappenedOn(row.content) };
+  }
   return null;
 }
 
