@@ -1,0 +1,27 @@
+.cake {
+  width: 100%;
+  height: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  display: block;
+}
+.flame,
+.out {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.25s, opacity 0.25s;
+}
+.flame {
+  animation: flicker 0.9s ease-in-out infinite alternate;
+}
+.out {
+  opacity: 0;
+  transform: scale(0.2);
+}
+@keyframes flicker {
+  from { transform: scale(1, 1); }
+  to { transform: scale(0.92, 1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flame { animation: none; }
+}

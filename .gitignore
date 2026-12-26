@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# dependencies and builds
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# local tooling
+.vercel/
+.claude/settings.local.json
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
