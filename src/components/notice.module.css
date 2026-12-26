@@ -1,4 +1,6 @@
 .page {
+  position: relative;
+  overflow: hidden;
   min-height: 100svh;
   display: grid;
   align-content: center;
@@ -7,6 +9,7 @@
   text-align: center;
   background: radial-gradient(60rem 40rem at 50% 20%, var(--glow), transparent), var(--cream);
 }
+.page > :not(:first-child) { position: relative; }
 .page h1 {
   margin: 1.25rem 0 0.6rem;
   font-family: var(--font-display), Georgia, serif;
@@ -32,9 +35,9 @@
 .gift { width: clamp(7rem, 26vw, 9.5rem); overflow: visible; }
 .lid { transform-box: fill-box; transform-origin: 85% 100%; }
 @media (prefers-reduced-motion: no-preference) {
-  .page > * { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-  .page > :nth-child(2) { animation-delay: 0.08s; }
-  .page > :nth-child(n + 3) { animation-delay: 0.16s; }
+  .page > :not(:first-child) { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .page > :nth-child(3) { animation-delay: 0.08s; }
+  .page > :nth-child(n + 4) { animation-delay: 0.16s; }
   .gift[data-excited="true"] .lid { animation: peek 4.5s 1.2s ease-in-out infinite; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(0.75rem); } }

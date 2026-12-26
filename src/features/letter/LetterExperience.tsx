@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Backdrop } from "@/components/Backdrop";
 import type { Gift } from "@/features/gift/content";
 import { Closing } from "@/features/gift/Closing";
 import { Gallery } from "@/features/gift/Gallery";
@@ -38,6 +39,7 @@ export function LetterExperience({ card, onBegin }: { card: LetterCard; onBegin?
   if (phase !== "reading") {
     return (
       <main className={styles.table} data-opening={phase === "opening"}>
+        <Backdrop balloons={0} />
         <h1>
           A letter for <span>{card.name}</span>
         </h1>

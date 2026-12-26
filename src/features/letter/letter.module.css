@@ -4,7 +4,9 @@
 }
 
 /* The sealed envelope */
+.table > h1, .table > p { position: relative; }
 .table {
+  position: relative;
   display: grid;
   align-content: center;
   justify-items: center;

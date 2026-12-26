@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
+import { Backdrop } from "@/components/Backdrop";
 import { useSong } from "@/features/gift/useSong";
 import { chooseTier, QUALITY, readDevice, type QualityTier } from "@/features/stage/quality";
 import { TEMPLATES } from "@/templates/registry";
@@ -51,6 +52,7 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
 
   return (
     <main className={styles.page}>
+      <Backdrop balloons={6} />
       <FloatingSprinkles />
       <header className={styles.greeting}>
         <p className={styles.date}><Icon d={ICONS.calendar} size={16} /> {card.dateLabel}</p>

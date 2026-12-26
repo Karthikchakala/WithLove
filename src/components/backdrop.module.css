@@ -1,0 +1,18 @@
+.sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--muted); }
+/* Only transform and opacity move, so phones can do all of this without redrawing the page. */
+.light { position: absolute; width: 46rem; height: 46rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #f08cab 34%, transparent), transparent 68%); animation: wander 22s ease-in-out infinite alternate; }
+.light:nth-child(1) { left: -20rem; top: -18rem; }
+.light:nth-child(2) { right: -20rem; bottom: -20rem; background: radial-gradient(circle, color-mix(in srgb, #b797ee 32%, transparent), transparent 68%); animation-duration: 28s; animation-direction: alternate-reverse; }
+@keyframes wander { to { transform: translate(7rem, 5rem) scale(1.15); } }
+.sparkle { position: absolute; fill: #f0b94e; opacity: 0.4; animation: twinkle 4.2s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { transform: scale(0.3) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 0.85; } }
+.balloon { opacity: var(--faint); position: absolute; top: 100%; animation: climb linear infinite; will-change: transform; }
+/* On a phone these pass right behind the words. */
+@media (max-width: 40rem) { .balloon[data-middle="true"] { opacity: calc(var(--faint) * 0.4); } }
+@keyframes climb { to { transform: translateY(calc(-100vh - 14rem)); } }
+.balloon svg { display: block; width: 100%; transform-origin: 50% 25%; animation: sway ease-in-out infinite alternate; }
+@keyframes sway { from { transform: translateX(-0.7rem) rotate(-5deg); } to { transform: translateX(0.7rem) rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .light, .sparkle, .balloon, .balloon svg { animation: none; }
+  .balloon { transform: translateY(var(--still)); }
+}

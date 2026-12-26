@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Backdrop } from "@/components/Backdrop";
 import { GiftBox } from "@/components/GiftBox";
 import styles from "./countdown.module.css";
 
@@ -32,6 +33,7 @@ export function Countdown({ name, opensAt }: { name: string; opensAt: number }) 
   ] as const;
   return (
     <main className={styles.page}>
+      <Backdrop />
       <GiftBox excited />
       <h1>Not yet, {name}</h1>
       <p>Something is waiting for you. It opens on {date}.</p>
