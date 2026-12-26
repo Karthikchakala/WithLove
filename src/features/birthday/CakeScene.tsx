@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { QualitySettings } from "@/features/stage/quality";
-import { createFlameMaterial, createSmokeMaterial } from "./billboards";
+import { createFlameMaterial, createSmokeMaterial } from "@/features/stage/billboards";
 import {
   candleGeometry,
   digitGeometry,
@@ -16,7 +16,7 @@ import {
   standGeometry,
   tierGeometry,
 } from "./geometry";
-import { createStudio } from "./studio";
+import { Many, seeded, Studio, type Item } from "@/features/stage/parts";
 
 export const CANDLES = 5;
 
@@ -41,23 +41,6 @@ const candleSpots = Array.from({ length: CANDLES }, (_, i) => onCircle((i / CAND
 
 // Reused every frame so animation never creates garbage for the browser to collect.
 const dummy = new THREE.Object3D();
-
-/** Repeatable randomness: the cake looks the same on every visit. */
-function seeded(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-}
-
-type Item = {
-  at: readonly [number, number, number];
-  scale: number | readonly [number, number, number];
-  colour?: string;
-  /** Points the shape's top this way. */
-  up?: THREE.Vector3;
-  spin?: number;
-};
 
 type Props = {
   lit: readonly boolean[];
@@ -113,22 +96,6 @@ function FitCamera({ wide }: { wide: boolean }) {
     camera.lookAt(0, 1.72, 0);
     camera.updateProjectionMatrix();
   }, [camera, size, wide]);
-  return null;
-}
-
-function Studio() {
-  const gl = useThree((s) => s.gl);
-  const scene = useThree((s) => s.scene);
-  useLayoutEffect(() => {
-    const studio = createStudio(gl);
-    // Keeps pastels true instead of washing them out.
-    gl.toneMapping = THREE.NeutralToneMapping;
-    scene.environment = studio.texture;
-    return () => {
-      scene.environment = null;
-      studio.dispose();
-    };
-  }, [gl, scene]);
   return null;
 }
 
@@ -300,34 +267,6 @@ function Solid({ geometry, colour, roughness, y = 0 }: { geometry: THREE.BufferG
     <mesh geometry={geometry} position-y={y} castShadow receiveShadow>
       <meshStandardMaterial color={colour} roughness={roughness} vertexColors />
     </mesh>
-  );
-}
-
-/** Draws any number of copies of one shape in a single call. */
-function Many({ geometry, items, roughness, painted = true }: { geometry: THREE.BufferGeometry; items: readonly Item[]; roughness: number; painted?: boolean }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const mesh = ref.current!;
-    const colour = new THREE.Color();
-    const yAxis = new THREE.Vector3(0, 1, 0);
-    const turn = new THREE.Quaternion();
-    items.forEach((item, i) => {
-      dummy.position.set(...item.at);
-      dummy.quaternion.setFromUnitVectors(yAxis, item.up ?? yAxis).multiply(turn.setFromAxisAngle(yAxis, item.spin ?? 0));
-      if (typeof item.scale === "number") dummy.scale.setScalar(item.scale);
-      else dummy.scale.set(...item.scale);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-      mesh.setColorAt(i, colour.set(item.colour ?? "#fff8f4"));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor!.needsUpdate = true;
-  }, [items]);
-
-  return (
-    <instancedMesh key={items.length} ref={ref} args={[geometry, undefined, items.length]} frustumCulled={false} castShadow receiveShadow>
-      <meshStandardMaterial roughness={roughness} vertexColors={painted} />
-    </instancedMesh>
   );
 }
 

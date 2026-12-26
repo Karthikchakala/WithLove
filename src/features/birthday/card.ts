@@ -6,9 +6,12 @@ export type BirthdayCard = Gift & {
   age: number | null;
   dateLabel: string;
   qualities: string[];
+  /** The 3D surprise after the candles, if one was chosen. */
+  templateId: string | null;
 };
 
 export type BirthdayCardRow = GiftRow & {
+  templateId?: string | null;
   /** Which birthday this card is for. */
   year: number;
   event: { month: number; day: number; year: number | null };
@@ -34,6 +37,7 @@ export function toBirthdayCard(row: BirthdayCardRow, photoBase = ""): BirthdayCa
   return {
     ...readGift(row, photoBase),
     ...contentSchema.parse(row.content ?? {}),
+    templateId: row.templateId ?? null,
     age: ageOnCard(row.event.year, row.year),
     // 2000 is a leap year, so 29 February formats correctly.
     dateLabel: new Date(Date.UTC(2000, row.event.month - 1, row.event.day)).toLocaleDateString("en-US", {

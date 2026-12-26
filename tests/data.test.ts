@@ -142,6 +142,15 @@ describe("links", () => {
     });
     expect((await loadPreview(db, id!))!.photos[0]!.src).toBe(`/admin/api/photos/${second}`);
   });
+  it("carry the chosen birthday template, or just the cake", async () => {
+    const date = { month: 1, day: 10, year: null };
+    const [id] = await create({ kind: "birthday", personIds: [await person("Scene")], templateId: "carousel", date });
+    const [plain] = await create({ kind: "birthday", personIds: [await person("Plain")], date });
+    await events.setStatus(db, id!, "ready");
+    const { token } = (await events.getCard(db, id!))!;
+    expect(await loadPublicCard(db, token, indiaNoon("2027-01-10"))).toMatchObject({ card: { templateId: "carousel" } });
+    expect(await loadPreview(db, plain!)).toMatchObject({ templateId: null });
+  });
   it("open a letter any time if it has no date, and keep a dated one shut", async () => {
     const p = await person("Reader");
     const [id] = await create({ kind: "letter", personIds: [p], title: "For you", message: "Line one\n\nLine two", from: "Me" });

@@ -4,7 +4,7 @@ import { toBirthdayCard } from "@/features/birthday/card";
 
 export const metadata: Metadata = { title: "Birthday test" };
 
-/** Try any friend without a database: /test/blow?name=Asha&dob=1999-03-14&from=Karthik */
+/** Try any friend without a database: /test/blow?name=Asha&dob=1999-03-14&from=Karthik&template=carousel */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
   const text = (key: string, fallback: string) => {
@@ -18,5 +18,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     friend: { name: text("name", "Karthik"), nickname: null },
     event: { month: Number(dob?.[2] ?? 1), day: Number(dob?.[3] ?? 1), year: dob ? Number(dob[1]) : null },
   });
+  card.templateId = text("template", "") || null;
   return <BirthdayExperience card={card} testing />;
 }

@@ -1,0 +1,68 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import type { QualitySettings } from "@/features/stage/quality";
+import type { Template } from "@/templates/registry";
+import type { Gift } from "./content";
+import { Gallery } from "./Gallery";
+import { SongPlayer } from "./SongPlayer";
+import type { useSong } from "./useSong";
+import styles from "./world.module.css";
+
+const Gift3D = dynamic(() => import("@/templates/Gift3D"), { ssr: false });
+
+type Props = {
+  template: Template;
+  gift: Gift;
+  song: ReturnType<typeof useSong>;
+  /** Null when this device can't run 3D. Everything else still shows. */
+  quality: QualitySettings | null;
+  onGiveUp: (reason: string) => void;
+};
+
+/** The surprise: a full-screen 3D scene, with their message and photos below it. */
+export function World({ template, gift, song, quality, onGiveUp }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [settled, setSettled] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    heading.current?.focus({ preventScroll: true });
+    // Loading always drops frames; judging speed then would lower quality for nothing.
+    const timer = setTimeout(() => setSettled(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const next = gift.message ? { id: "message", label: "Read your message" } : gift.photos.length > 0 ? { id: "photos", label: "See your photos" } : null;
+  return (
+    <main className={styles.world}>
+      <section className={styles.scene} data-text={template.sky?.text} data-flat={!quality} style={{ background: template.sky?.background }}>
+        {quality && (
+          <div className={styles.canvas}>
+            <Gift3D templateId={template.id} photos={gift.photos} quality={quality} measure={settled} onGiveUp={onGiveUp} />
+          </div>
+        )}
+        <h1 ref={heading} tabIndex={-1}>
+          For you, {gift.name}
+        </h1>
+        <div className={styles.controls}>
+          {quality && template.hint && <p>{template.hint}</p>}
+          {gift.track && <SongPlayer track={gift.track} song={song} />}
+          {next && (
+            <a className={styles.next} href={`#${next.id}`}>
+              {next.label}
+            </a>
+          )}
+        </div>
+      </section>
+      {gift.message && (
+        <section id="message" className={styles.message}>
+          <p>{gift.message}</p>
+          {gift.from && <p className={styles.signature}>{gift.from}</p>}
+        </section>
+      )}
+      {gift.photos.length > 0 && <Gallery id="photos" photos={gift.photos} />}
+    </main>
+  );
+}

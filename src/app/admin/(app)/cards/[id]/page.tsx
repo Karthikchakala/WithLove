@@ -74,7 +74,7 @@ export default async function Page({ params, searchParams }: Props) {
           <CardEditForm
             key={card.id}
             card={card}
-            templates={availableTemplates(card.kind, used).map(({ id, name }) => ({ id, name }))}
+            templates={availableTemplates(card.kind, used)}
           />
         </section>
       </div>

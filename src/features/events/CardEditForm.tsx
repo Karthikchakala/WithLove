@@ -7,8 +7,9 @@ import type { FormErrors } from "@/lib/forms";
 import type { CardDetail } from "./data";
 import { DATE_TEXT } from "./EventForm";
 import { PageFields, readPage, type PageDraft } from "./PageFields";
+import type { TemplateChoice } from "@/templates/registry";
 
-export function CardEditForm({ card, templates }: { card: CardDetail; templates: { id: string; name: string }[] }) {
+export function CardEditForm({ card, templates }: { card: CardDetail; templates: TemplateChoice[] }) {
   const [title, setTitle] = useState(card.title);
   const [partnerName, setPartnerName] = useState(card.partnerName ?? "");
   const [date, setDate] = useState(

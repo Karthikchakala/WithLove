@@ -19,6 +19,14 @@ Birthdays and letters have public pages so far (`PAGE_BUILT`). `src/features/gif
 the link rules, photos (which load through the same checks as the page) and the song, a looping 30-second Apple
 preview that starts when the gift opens. To add a category, build its page, then add it to `gift/load.ts` and `GiftPage`.
 
+### Birthday templates
+
+After the cake, a birthday can open into a full-screen 3D scene (`src/templates/`), with the message and photos below it.
+Balloon Sky, Memory Carousel and Lantern Lake are finished; the dashboard offers only entries in `registry.ts` that have a `load`.
+Without a template, or on devices without 3D, the message and photos follow the cake directly.
+To add one: build the scene from `kit.tsx` and `features/stage/`, then give its registry entry a `load` and a `sky`.
+Aim for at most 50 draws and 100k triangles. Try it at `/test/blow?template=<id>&quality=low|medium|high|2d`.
+
 ## Running it
 
 - `npm run dev` without `SUPABASE_URL` is local test mode: no login, with the database and photos in `.data/`.

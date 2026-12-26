@@ -1,11 +1,12 @@
 import type { ComponentType } from "react";
 import type { EventKind } from "@/features/events/schema";
+import type { GiftPhoto } from "@/features/gift/Gallery";
 import type { QualitySettings } from "@/features/stage/quality";
 
 /** What every template scene receives. Scenes render inside the shared canvas and never create their own. */
 export type SceneProps = {
   quality: QualitySettings;
-  photos: { url: string; width: number; height: number; caption?: string }[];
+  photos: readonly GiftPhoto[];
 };
 
 export type Template = {
@@ -17,6 +18,10 @@ export type Template = {
   photos: readonly [min: number, max: number];
   /** Hard ceilings for the scene at high quality. */
   budget: { drawCalls: number; triangles: number };
+  /** Shown under the scene when there is something to do. */
+  hint?: string;
+  /** The sky behind the scene, as CSS: free to draw, and still there if 3D can't run. */
+  sky?: { background: string; text: "light" | "dark" };
   /** Loads only this scene's code. Absent until the scene is built. */
   load?: () => Promise<{ default: ComponentType<SceneProps> }>;
 };
@@ -28,10 +33,12 @@ export const TEMPLATES: readonly Template[] = [
   {
     id: "balloon-sky",
     name: "Balloon Sky",
-    concept: "Hot-air balloons drift up through sunset clouds, each carrying a photo.",
+    concept: "Hot-air balloons drift up through morning clouds, carrying your photos.",
     kinds: ["birthday"],
     photos: [3, 8],
     budget,
+    sky: { background: "linear-gradient(#7fc0ef, #c5dff5 38%, #ffdbe6 72%, #ffe8c9)", text: "dark" },
+    load: () => import("./BalloonSky"),
   },
   {
     id: "carousel",
@@ -40,14 +47,19 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday", "anniversary"],
     photos: [4, 10],
     budget,
+    hint: "Swipe to spin it",
+    sky: { background: "linear-gradient(#3d2a6b, #8a4b94 40%, #ec8a9f 72%, #ffc59b)", text: "light" },
+    load: () => import("./Carousel"),
   },
   {
     id: "lantern-lake",
     name: "Lantern Lake",
-    concept: "Paper lanterns lift off a still lake at night and light up the message.",
+    concept: "Paper lanterns lift off a still lake at night, glowing around your photos.",
     kinds: ["birthday", "anniversary", "festival", "other"],
     photos: [1, 6],
     budget,
+    sky: { background: "linear-gradient(#0c1033, #232058 45%, #5a3a78 62%, #14143a 66%, #0a0c26)", text: "light" },
+    load: () => import("./LanternLake"),
   },
   {
     id: "pop-up-book",
@@ -107,7 +119,16 @@ export const TEMPLATES: readonly Template[] = [
   },
 ];
 
+/** Categories whose page shows templates so far. */
+const USES_TEMPLATES: readonly EventKind[] = ["birthday"];
+
+/** What the dashboard needs to offer a template. */
+export type TemplateChoice = Pick<Template, "id" | "name" | "concept" | "photos">;
+
 /** Templates that fit this event and haven't been used for this friend before. */
-export function availableTemplates(kind: EventKind, usedIds: readonly string[]): Template[] {
-  return TEMPLATES.filter((t) => t.load && t.kinds.includes(kind) && !usedIds.includes(t.id));
+export function availableTemplates(kind: EventKind, usedIds: readonly string[]): TemplateChoice[] {
+  if (!USES_TEMPLATES.includes(kind)) return [];
+  return TEMPLATES.filter((t) => t.load && t.kinds.includes(kind) && !usedIds.includes(t.id)).map(
+    ({ id, name, concept, photos }) => ({ id, name, concept, photos }),
+  );
 }

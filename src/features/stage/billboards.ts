@@ -48,3 +48,21 @@ export const createSmokeMaterial = () =>
       }
     `,
   });
+
+/** A soft round light. The third scale of each instance sets how strong it is. */
+export const createGlowMaterial = (colour: string) =>
+  new THREE.ShaderMaterial({
+    ...flat,
+    vertexShader,
+    uniforms: { colour: { value: new THREE.Color().setStyle(colour, THREE.LinearSRGBColorSpace) } },
+    fragmentShader: /* glsl */ `
+      uniform vec3 colour;
+      varying vec2 vUv;
+      varying float vLife;
+      void main() {
+        float d = length(vUv * 2.0 - 1.0);
+        float glow = pow(max(0.0, 1.0 - d), 2.2);
+        gl_FragColor = vec4(colour, glow * vLife);
+      }
+    `,
+  });

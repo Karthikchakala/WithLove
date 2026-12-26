@@ -8,7 +8,9 @@ import { chooseTier, QUALITY, readDevice, type QualityTier } from "@/features/st
 import { Gallery } from "@/features/gift/Gallery";
 import { SongPlayer } from "@/features/gift/SongPlayer";
 import { useSong } from "@/features/gift/useSong";
+import { World } from "@/features/gift/World";
 import type { StageStats } from "@/features/stage/Stage3D";
+import { TEMPLATES } from "@/templates/registry";
 import { Cake2D } from "./Cake2D";
 import type { BirthdayCard } from "./card";
 import styles from "./experience.module.css";
@@ -19,7 +21,7 @@ const CANDLES = 5;
 const GIFT_BUTTON_MS = 20_000;
 const ALL_LIT: readonly boolean[] = Array(CANDLES).fill(true);
 
-type Phase = "start" | "candles" | "open";
+type Phase = "start" | "candles" | "open" | "surprise";
 type OpenedBy = "blow" | "tapping candles" | "gift button";
 
 const MIC_HINT: Record<MicState, string> = {
@@ -66,6 +68,9 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
 
   const song = useSong(card.track);
   const playSong = song.play;
+  const template = TEMPLATES.find((t) => t.id === card.templateId && t.load);
+  // Decided when the gift opens. Without 3D, the message and photos simply appear under the cake.
+  const surprise = template && tier !== "2d" ? template : null;
 
   const later = (run: () => void, ms: number) => timers.current.push(setTimeout(run, ms));
 
@@ -111,6 +116,8 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
     setPhase("candles");
     void mic.start();
     song.unlock();
+    // Fetched while they blow, so the surprise is ready.
+    if (surprise) void Promise.all([import("@/templates/Gift3D"), surprise.load!()]).catch(() => {});
     // Their surprise matters more than our tracking, so a failure here is ignored.
     void onBegin?.().catch(() => {});
     later(() => setWaited(true), GIFT_BUTTON_MS);
@@ -156,6 +163,10 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
       `Secure: ${isSecureContext}`,
       `Browser: ${navigator.userAgent}`,
     ].join("\n");
+
+  if (phase === "surprise" && template) {
+    return <World template={template} gift={card} song={song} quality={tier && tier !== "2d" ? QUALITY[tier] : null} onGiveUp={giveUp} />;
+  }
 
   const canTap = phase === "candles" ? putOut : ignore;
 
@@ -226,10 +237,15 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
           {phase === "open" && (
             <>
               <p role="status" className={styles.message}>
-                {card.message ?? "Make a wish. This year is yours."}
+                {(!surprise && card.message) || "Make a wish. This year is yours."}
               </p>
               {card.track && <SongPlayer track={card.track} song={song} />}
-              {card.photos.length > 0 && (
+              {surprise && (
+                <button className={styles.primary} onClick={() => setPhase("surprise")}>
+                  <GiftIcon /> See your surprise
+                </button>
+              )}
+              {!surprise && card.photos.length > 0 && (
                 <button className={styles.primary} onClick={showPhotos}>
                   See your photos
                 </button>
@@ -253,7 +269,7 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
           )}
         </section>
       </div>
-      {phase === "open" && card.photos.length > 0 && <Gallery id="photos" photos={card.photos} />}
+      {phase === "open" && !surprise && card.photos.length > 0 && <Gallery id="photos" photos={card.photos} />}
     </main>
   );
 }

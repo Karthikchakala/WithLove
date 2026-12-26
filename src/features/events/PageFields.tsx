@@ -5,6 +5,7 @@ import type { FormErrors } from "@/lib/forms";
 import { PhotoPicker } from "./PhotoPicker";
 import type { EventKind, Track } from "./schema";
 import { SongPicker } from "./SongPicker";
+import type { TemplateChoice } from "@/templates/registry";
 
 export type PageDraft = {
   message: string;
@@ -38,13 +39,14 @@ type Props = {
   onChange: (update: (draft: PageDraft) => PageDraft) => void;
   onBusy: (busy: boolean) => void;
   errors: FormErrors;
-  templates: { id: string; name: string }[];
+  templates: TemplateChoice[];
 };
 
 /** The part every category shares: words, photos, song and when to remind you. */
 export function PageFields({ kind, value, onChange, onBusy, errors, templates }: Props) {
   const set = <K extends keyof PageDraft>(key: K, next: PageDraft[K]) => onChange((d) => ({ ...d, [key]: next }));
   const letter = kind === "letter";
+  const template = templates.find((t) => t.id === value.templateId);
   return (
     <>
       <Field label={letter ? "Your letter" : "Message (optional)"} hint={letter ? undefined : "You can write this later"} error={errors.message}>
@@ -65,10 +67,14 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates }:
         <SongPicker value={value.track} onChange={(track) => set("track", track)} />
       </Group>
       {templates.length > 0 && (
-        <Field label="Template" error={errors.templateId}>
+        <Field
+          label="Template"
+          hint={template ? `${template.concept} Best with ${template.photos[0]} to ${template.photos[1]} photos.` : "Just the cake. Choose a template to add a 3D surprise after the candles."}
+          error={errors.templateId}
+        >
           {(p) => (
             <select {...p} className="input" value={value.templateId} onChange={(e) => set("templateId", e.target.value)}>
-              <option value="">Simple page</option>
+              <option value="">Just the cake</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           )}

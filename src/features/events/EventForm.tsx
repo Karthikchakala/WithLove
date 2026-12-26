@@ -8,12 +8,13 @@ import type { FormErrors } from "@/lib/forms";
 import { NEW_PAGE, PageFields, readPage } from "./PageFields";
 import { PeoplePicker } from "./PeoplePicker";
 import { isForOnePerson, kindInfo, type EventKind } from "./schema";
+import type { TemplateChoice } from "@/templates/registry";
 
 type Props = {
   kind: EventKind;
   people: { id: string; name: string; tier: number }[];
   startWith?: string;
-  templates: { id: string; name: string }[];
+  templates: TemplateChoice[];
 };
 
 const TITLE_EXAMPLE: Partial<Record<EventKind, string>> = {

@@ -7,7 +7,7 @@ import type { Db } from "@/lib/db";
 import { readGift } from "./content";
 
 const ROW = `
-  select c.event_kind as kind, e.title, c.year, c.content, c.track, c.occurs_on::text as "occursOn", e.locked_until_date as locked,
+  select c.event_kind as kind, e.title, c.year, c.content, c.track, c.template_id as "templateId", c.occurs_on::text as "occursOn", e.locked_until_date as locked,
     json_build_object('name', f.name, 'nickname', f.nickname) as friend,
     json_build_object('month', e.month, 'day', e.day, 'year', e.year) as event,
     (select coalesce(json_agg(json_build_object('id', m.id, 'width', m.width, 'height', m.height) order by cm.position), '[]')

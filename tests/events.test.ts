@@ -58,7 +58,18 @@ describe("templates", () => {
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(10);
     expect(TEMPLATES.every((t) => t.kinds.includes("birthday"))).toBe(true);
   });
-  it("never offers one that isn't built yet", () => {
-    expect(availableTemplates("birthday", []).every((t) => t.load)).toBe(true);
+  it("offers only finished ones this friend hasn't had", () => {
+    const offered = (used: string[]) => availableTemplates("birthday", used).map((t) => t.id);
+    expect(offered([])).toEqual(["balloon-sky", "carousel", "lantern-lake"]);
+    expect(offered(["carousel"])).toEqual(["balloon-sky", "lantern-lake"]);
+  });
+  it("offers none where the page can't show them", () => {
+    expect(availableTemplates("anniversary", [])).toEqual([]);
+  });
+  it("gives every finished one a sky, and its scene loads", async () => {
+    for (const t of TEMPLATES.filter((t) => t.load)) {
+      expect(t.sky).toBeDefined();
+      expect(typeof (await t.load!()).default).toBe("function");
+    }
   });
 });
