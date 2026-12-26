@@ -1,0 +1,45 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import styles from "./countdown.module.css";
+
+/** Shown when a link is opened before its date. */
+export function Countdown({ name, opensAt }: { name: string; opensAt: number }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const remaining = Math.max(0, opensAt - Date.now());
+      setLeft(remaining);
+      if (remaining === 0) {
+        clearInterval(timer);
+        // A moment's grace, in case this phone's clock runs slightly fast.
+        setTimeout(() => location.reload(), 3000);
+      }
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    return () => clearInterval(timer);
+  }, [opensAt]);
+
+  const seconds = Math.floor((left ?? 0) / 1000);
+  const parts = [
+    ["days", Math.floor(seconds / 86_400)],
+    ["hours", Math.floor(seconds / 3600) % 24],
+    ["minutes", Math.floor(seconds / 60) % 60],
+    ["seconds", seconds % 60],
+  ] as const;
+  return (
+    <main className={styles.page}>
+      <h1>Not yet, {name}</h1>
+      <p>Something is waiting for you. It opens in</p>
+      <dl className={styles.clock} style={{ visibility: left === null ? "hidden" : "visible" }}>
+        {parts.map(([label, value]) => (
+          <div key={label}>
+            <dd>{String(value).padStart(2, "0")}</dd>
+            <dt>{label}</dt>
+          </div>
+        ))}
+      </dl>
+    </main>
+  );
+}

@@ -1,0 +1,164 @@
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+import { beforeAll, describe, expect, it } from "vitest";
+import { loadPublicCard, recordOpened } from "@/features/birthday/load";
+import * as events from "@/features/events/data";
+import { cardEdit, eventInput } from "@/features/events/schema";
+import { addPerson, listPeople, setArchived } from "@/features/people/data";
+import { personInput } from "@/features/people/schema";
+import { nextOccurrence, today } from "@/lib/dates";
+import type { Db } from "@/lib/db";
+import { prepare, wrapPglite } from "@/lib/db-local";
+
+/** Runs in memory by default. Set TEST_DATABASE_URL to an EMPTY database to use a real Postgres server. */
+let db: Db;
+const TODAY = "2026-12-26";
+const indiaNoon = (date: string) => new Date(`${date}T12:00:00+05:30`);
+
+beforeAll(async () => {
+  const schema = await readFile("supabase/migrations/0001_init.sql", "utf8");
+  if (process.env.TEST_DATABASE_URL) {
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+    db = await (await import("@/lib/db")).database();
+    await db.query(`create role anon; create role authenticated; ${schema}`);
+  } else db = wrapPglite(await prepare(new PGlite(), schema));
+});
+
+const person = (name: string, tier = 1) => addPerson(db, personInput.parse({ name, phone: "9876543210", tier }));
+const create = (input: object, now = TODAY) => events.createEvent(db, eventInput.parse(input), now);
+const problem = (field: string) => expect.objectContaining({ field });
+const editOf = (card: events.CardDetail, change: object) =>
+  cardEdit.parse({
+    title: card.title, partnerName: card.partnerName, message: card.content.message, photoIds: card.photoIds,
+    date: card.month ? { month: card.month, day: card.day, year: card.startYear } : null, ...change,
+  });
+
+describe("one person, many events", () => {
+  it("keeps every event on the person's timeline", async () => {
+    const asha = await person("Asha");
+    await create({ kind: "birthday", personIds: [asha], date: { month: 3, day: 14, year: 1999 } });
+    await create({ kind: "letter", personIds: [asha], title: "One", message: "Hi" });
+    await create({ kind: "letter", personIds: [asha], title: "Two", message: "Hi" });
+    await create({ kind: "festival", personIds: [asha], title: "Holi", date: { month: 3, day: 22, year: 2027 } });
+    const cards = await events.cardsForPerson(db, asha);
+    expect(cards.map((c) => c.title).sort()).toEqual(["Birthday", "Holi", "One", "Two"]);
+    expect(cards.find((c) => c.kind === "birthday")).toMatchObject({ occursOn: "2027-03-14", turning: 28, status: "unfinished" });
+    expect((await listPeople(db)).find((p) => p.id === asha)?.events).toBe(4);
+  });
+  it("saves memories and anniversaries", async () => {
+    const p = await person("Kinds");
+    const photo = await events.addMedia(db, { path: "goa.webp", width: 10, height: 10 });
+    const past = { month: 6, day: 5, year: 2025 };
+    const [memory] = await create({ kind: "memory", personIds: [p], title: "Goa", happenedOn: past, photoIds: [photo] });
+    const [anniversary] = await create({ kind: "anniversary", personIds: [p], partnerName: "Meera", date: { month: 2, day: 3, year: 2020 } });
+    expect(await events.getCard(db, memory!)).toMatchObject({ occursOn: null, photoIds: [photo] });
+    expect(await events.getCard(db, anniversary!)).toMatchObject({ occursOn: "2027-02-03", turning: 7, partnerName: "Meera" });
+  });
+  it("refuses a second birthday, and undoes the whole save", async () => {
+    const ravi = await person("Ravi");
+    await create({ kind: "birthday", personIds: [ravi], date: { month: 1, day: 1, year: null } });
+    await expect(create({ kind: "birthday", personIds: [ravi], date: { month: 2, day: 2, year: null } })).rejects.toEqual(problem("personIds"));
+
+    const before = (await listPeople(db)).length;
+    const newPerson = { name: "Ghost", phone: "9876543210" };
+    await expect(create({ kind: "festival", newPerson, title: "Old", date: { month: 1, day: 1, year: 2020 } })).rejects.toEqual(problem("date.year"));
+    expect((await listPeople(db)).length).toBe(before);
+  });
+  it("gives each person at a festival their own link", async () => {
+    const ids = await create({
+      kind: "festival", personIds: [await person("P1"), await person("P2")], newPerson: { name: "P3", instagram: "p3" },
+      title: "Sankranti", message: "Hello", date: { month: 1, day: 15, year: 2027 },
+    });
+    const cards = await Promise.all(ids.map((i) => events.getCard(db, i)));
+    expect(new Set(cards.map((c) => c!.token)).size).toBe(3);
+    expect(cards.every((c) => c!.sharedWith === 3 && c!.content.message === "Hello")).toBe(true);
+  });
+});
+
+describe("editing", () => {
+  it("saves photos in order and moves the date", async () => {
+    const photos = await Promise.all([1, 2, 3].map((n) => events.addMedia(db, { path: `${n}.webp`, width: 10, height: 10 })));
+    const [id] = await create({ kind: "birthday", personIds: [await person("Edit")], photoIds: photos, date: { month: 5, day: 1, year: null } });
+    const reversed = [...photos].reverse();
+    const card = (await events.getCard(db, id!))!;
+    expect(card.photoIds).toEqual(photos);
+    await events.updateCard(db, id!, editOf(card, { photoIds: reversed, message: "New", remindDaysBefore: [0], date: { month: 6, day: 2, year: 1998 } }), TODAY);
+    expect(await events.getCard(db, id!)).toMatchObject({
+      photoIds: reversed, occursOn: "2027-06-02", turning: 29, remindDaysBefore: [0], content: { message: "New" },
+    });
+  });
+  it("lets a dated letter lose its date, but not a birthday", async () => {
+    const p = await person("Dates");
+    const [letter] = await create({ kind: "letter", personIds: [p], title: "L", message: "Hi", date: { month: 2, day: 1, year: 2027 } });
+    await events.updateCard(db, letter!, editOf((await events.getCard(db, letter!))!, { date: null }), TODAY);
+    expect((await events.getCard(db, letter!))!.occursOn).toBeNull();
+    const [birthday] = await create({ kind: "birthday", personIds: [p], date: { month: 2, day: 1, year: null } });
+    await expect(events.updateCard(db, birthday!, editOf((await events.getCard(db, birthday!))!, { date: null }), TODAY)).rejects.toEqual(problem("date.day"));
+  });
+});
+
+describe("links", () => {
+  it("go from hidden, to locked, to open, to opened", async () => {
+    const [id] = await create({ kind: "birthday", personIds: [await person("Link")], date: { month: 1, day: 10, year: 2000 } });
+    const { token } = (await events.getCard(db, id!))!;
+    const status = async () => (await events.getCard(db, id!))!.status;
+    const onTheDay = indiaNoon("2027-01-10");
+
+    expect(await loadPublicCard(db, token, onTheDay)).toBeNull();
+    await events.setStatus(db, id!, "ready");
+    expect(await loadPublicCard(db, token, indiaNoon("2027-01-09"))).toEqual({ state: "locked", name: "Link", opensOn: "2027-01-10" });
+    await recordOpened(db, token, indiaNoon("2027-01-09"));
+    expect(await status()).toBe("ready");
+    // One minute past midnight in India is still the day before in UTC.
+    expect(await loadPublicCard(db, token, new Date("2027-01-09T18:31:00Z"))).toMatchObject({ state: "open", card: { age: 27 } });
+
+    await events.setStatus(db, id!, "forwarded");
+    expect(await status()).toBe("forwarded");
+    await recordOpened(db, token, onTheDay);
+    expect(await status()).toBe("opened");
+    expect(await loadPublicCard(db, "x".repeat(24), onTheDay)).toBeNull();
+  });
+  it("can't be marked ready while that kind of page doesn't exist", async () => {
+    const [id] = await create({ kind: "letter", personIds: [await person("Dead")], title: "L", message: "Hi" });
+    await expect(events.setStatus(db, id!, "ready")).rejects.toEqual(problem("form"));
+  });
+});
+
+describe("home screen", () => {
+  it("lists events in date order and hides archived people", async () => {
+    const near = await person("Near");
+    const gone = await person("Gone");
+    for (const p of [near, gone]) await create({ kind: "other", personIds: [p], title: "Soon", repeatsYearly: false, date: { month: 12, day: 27, year: 2026 } });
+    await setArchived(db, gone, true);
+    const cards = await events.comingUp(db, TODAY, 100);
+    expect(cards[0]!.personName).toBe("Near");
+    expect(cards.map((c) => c.personName)).not.toContain("Gone");
+    expect(cards.map((c) => c.occursOn)).toEqual(cards.map((c) => c.occursOn).sort());
+  });
+  it("prepares one unfinished page for next year, once", async () => {
+    const p = await person("Yearly");
+    await create({ kind: "birthday", personIds: [p], qualities: ["kind"], message: "2026!", date: { month: 12, day: 26, year: 2000 } });
+    await events.prepareNextYear(db, TODAY);
+    expect(await events.cardsForPerson(db, p)).toHaveLength(1);
+    await Promise.all([events.prepareNextYear(db, "2026-12-27"), events.prepareNextYear(db, "2026-12-27")]);
+    const [next, ...rest] = await events.cardsForPerson(db, p);
+    expect(rest).toHaveLength(1);
+    expect(next).toMatchObject({ occursOn: "2027-12-26", turning: 27, status: "unfinished" });
+    expect((await events.getCard(db, next!.id))!.content).toEqual({ from: null, qualities: ["kind"] });
+  });
+  it("deletes an event with all its pages", async () => {
+    const p = await person("Delete");
+    const [id] = await create({ kind: "birthday", personIds: [p], date: { month: 8, day: 8, year: null } });
+    await events.deleteEvent(db, (await events.getCard(db, id!))!.eventId);
+    expect(await events.cardsForPerson(db, p)).toEqual([]);
+  });
+});
+
+describe("dates", () => {
+  it("handles 29 February and the turn of the year", () => {
+    expect(nextOccurrence(2, 29, "2026-12-26")).toBe("2027-02-28");
+    expect(nextOccurrence(2, 29, "2027-03-01")).toBe("2028-02-29");
+    expect(nextOccurrence(12, 26, "2026-12-26")).toBe("2026-12-26");
+    expect(today(new Date("2026-12-31T18:30:00Z"))).toBe("2027-01-01");
+  });
+});

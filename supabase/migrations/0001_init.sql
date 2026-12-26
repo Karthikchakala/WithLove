@@ -2,23 +2,20 @@
 -- Only the server (Supabase secret key) reads or writes these tables. RLS is on
 -- with no policies, so the browser-facing roles can see nothing.
 
-create type event_kind as enum (
-  'birthday', 'letter', 'memory', 'special_day', 'festival', 'anniversary', 'other'
-);
--- 'forwarded' is set by hand, after the owner has passed the link on.
-create type card_status as enum ('draft', 'ready', 'forwarded', 'archived');
+create type event_kind as enum ('birthday', 'letter', 'memory', 'festival', 'anniversary', 'other');
+-- draft: the link shows "not found". ready: the link works. forwarded: set by hand after passing it on.
+create type card_status as enum ('draft', 'ready', 'forwarded');
 create type note_kind as enum ('joke', 'memory', 'trait', 'avoid');
 
+-- One person, any number of events. Contact details live here and nowhere else.
 create table friends (
   id            uuid primary key default gen_random_uuid(),
   name          text not null check (length(trim(name)) > 0),
   nickname      text,
   tier          smallint not null default 2 check (tier between 1 and 3),
-  relationship  text,
   phone_e164    text check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
   email         text,
   instagram     text,
-  language      text,
   archived_at   timestamptz,
   created_at    timestamptz not null default now()
 );
@@ -36,7 +33,6 @@ create index on friend_notes (friend_id);
 -- One row per thing on the calendar. The kind decides who it is for and which date fields apply:
 --   birthday     one friend; year = birth year, optional; always yearly
 --   anniversary  one friend, optional partner; year = start year, optional; always yearly
---   special_day  one friend; yearly or one-time
 --   letter       one friend; one-time; date optional ("whenever I choose to send it")
 --   memory       any number of friends; one-time; date optional
 --   festival     any number of friends; one-time, because dates like Diwali move every year
@@ -52,9 +48,11 @@ create table events (
   friend_id          uuid references friends on delete cascade,
   partner_friend_id  uuid references friends on delete set null,
   partner_name       text,
-  -- 0 = on the day, 1 = the day before. Empty = no reminders.
+  -- 1 = 8 PM the day before, 0 = 8 AM on the day. Empty = no reminders.
   remind_days_before smallint[] not null default '{1,0}'
-    check (remind_days_before <@ '{0,1,2,3,7,14}'::smallint[]),
+    check (remind_days_before <@ '{0,1}'::smallint[]),
+  -- Shows a countdown if the link is opened before the date.
+  locked_until_date  boolean not null default true,
   created_at         timestamptz not null default now(),
 
   unique (id, kind),
@@ -72,7 +70,7 @@ create table events (
     else repeats_yearly or year is not null end
   ),
   constraint events_fields_match_kind check (
-    (friend_id is not null) = (kind in ('birthday', 'anniversary', 'special_day', 'letter'))
+    (friend_id is not null) = (kind in ('birthday', 'anniversary', 'letter'))
     and (kind = 'anniversary' or (partner_friend_id is null and partner_name is null))
     and (partner_friend_id is null or partner_friend_id <> friend_id)
     and case
@@ -101,6 +99,7 @@ create table cards (
   year               smallint not null,
   -- The real calendar date this year (29 February becomes 28 February when needed).
   occurs_on          date,
+  -- Null means the simple built-in page.
   template_id        text,
   template_snapshot  jsonb,
   content            jsonb not null default '{}',
@@ -116,10 +115,7 @@ create table cards (
   foreign key (event_id, event_kind) references events (id, kind) on delete cascade,
   constraint one_card_per_person_per_event_year unique (event_id, friend_id, year),
   constraint cards_date_matches_year check (extract(year from occurs_on) = year),
-  constraint cards_date_present check (occurs_on is not null or event_kind in ('letter', 'memory')),
-  constraint cards_template_before_ready check (
-    status = 'draft' or (template_id is not null and template_snapshot is not null)
-  )
+  constraint cards_date_present check (occurs_on is not null or event_kind in ('letter', 'memory'))
 );
 -- The promise of the app: a friend never gets the same birthday template twice.
 create unique index birthday_template_never_repeats

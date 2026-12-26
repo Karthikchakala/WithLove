@@ -1,0 +1,67 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { updateCardAction } from "@/app/admin/actions";
+import { DateField, Field, FormMessage, NO_DATE, readDate } from "@/components/fields";
+import type { FormErrors } from "@/lib/forms";
+import type { CardDetail } from "./data";
+import { DATE_TEXT } from "./EventForm";
+import { PageFields, readPage, type PageDraft } from "./PageFields";
+
+export function CardEditForm({ card, templates }: { card: CardDetail; templates: { id: string; name: string }[] }) {
+  const [title, setTitle] = useState(card.title);
+  const [partnerName, setPartnerName] = useState(card.partnerName ?? "");
+  const [date, setDate] = useState(
+    card.month ? { day: String(card.day), month: String(card.month), year: card.startYear ? String(card.startYear) : "" } : NO_DATE,
+  );
+  const [page, setPage] = useState<PageDraft>({
+    message: card.content.message ?? "",
+    from: card.content.from ?? "",
+    qualities: card.content.qualities?.join(", ") ?? "",
+    photoIds: card.photoIds,
+    track: card.track,
+    templateId: card.templateId ?? "",
+    remindBefore: card.remindDaysBefore.includes(1),
+    remindOnDay: card.remindDaysBefore.includes(0),
+    locked: card.lockedUntilDate,
+  });
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [saved, setSaved] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [saving, startSaving] = useTransition();
+  const dateText = DATE_TEXT[card.kind];
+  const dateOptional = card.kind === "letter" || card.kind === "memory";
+
+  return (
+    <form
+      className="space-y-7"
+      noValidate
+      onChange={() => setSaved(false)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        startSaving(async () => {
+          const result = await updateCardAction(card.id, { title, partnerName, date: readDate(date, dateOptional), ...readPage(page) });
+          setErrors("errors" in result ? result.errors : {});
+          setSaved(!("errors" in result));
+        });
+      }}
+    >
+      {card.kind !== "birthday" && (
+        <Field label="Title" error={errors.title}>{(p) => <input {...p} className="input" value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
+      )}
+      {card.kind === "anniversary" && (
+        <Field label="Partner's name (optional)" error={errors.partnerName}>{(p) => <input {...p} className="input" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />}</Field>
+      )}
+      <DateField legend={dateText.legend} name="date" value={date} onChange={setDate} errors={errors} hint={dateText.hint} yearLabel={dateText.year} />
+      <PageFields kind={card.kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} />
+      {card.sharedWith > 1 && (
+        <p className="text-muted">This event is for {card.sharedWith} people. Title, date and reminders change for everyone; the message, photos and song change only here.</p>
+      )}
+      <FormMessage errors={errors} />
+      <div className="flex items-center gap-4">
+        <button className="btn-primary" disabled={saving || uploading}>{uploading ? "Waiting for photos…" : saving ? "Saving…" : "Save changes"}</button>
+        <span role="status" className="font-semibold text-emerald-800">{saved && "Saved"}</span>
+      </div>
+    </form>
+  );
+}

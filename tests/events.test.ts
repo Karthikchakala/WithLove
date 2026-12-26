@@ -1,49 +1,55 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_KINDS, eventInput } from "@/features/events/schema";
+import { errorsFrom } from "@/lib/forms";
 import { availableTemplates, TEMPLATES } from "@/templates/registry";
 
-const friendId = "7f1b6a52-6a8e-4a55-9a0e-0d3a3b1f2c11";
-const person = { friendId };
-const newPerson = { new: { name: "Asha", phone: "+919876543210", instagram: "@asha.r", email: "" } };
+const id = "7f1b6a52-6a8e-4a55-9a0e-0d3a3b1f2c11";
+const asha = { name: "Asha", phone: "98765 43210", instagram: "@asha.r", email: "" };
 const day = { month: 10, day: 29, year: 2027 };
 const examples = {
-  birthday: { kind: "birthday", person: newPerson, dateOfBirth: { month: 2, day: 29, year: null } },
-  letter: { kind: "letter", person, title: "For you", message: "Hello" },
-  memory: { kind: "memory", recipients: [friendId], title: "Goa", photoIds: [friendId] },
-  special_day: { kind: "special_day", person, title: "First job", date: day, repeatsYearly: true },
-  festival: { kind: "festival", recipients: [friendId], title: "Diwali", date: day },
-  anniversary: { kind: "anniversary", person, partnerName: "Ravi", startedOn: day },
-  other: { kind: "other", recipients: [friendId], title: "Farewell", date: day, repeatsYearly: false },
+  birthday: { kind: "birthday", newPerson: asha, date: { month: 2, day: 29, year: null } },
+  letter: { kind: "letter", personIds: [id], title: "For you", message: "Hello" },
+  memory: { kind: "memory", personIds: [id], title: "Goa", photoIds: [id] },
+  festival: { kind: "festival", personIds: [id], title: "Diwali", date: day },
+  anniversary: { kind: "anniversary", personIds: [id], partnerName: "Ravi", date: day },
+  other: { kind: "other", personIds: [id], title: "Farewell", date: day, repeatsYearly: false },
 };
-const valid = (input: unknown) => eventInput.safeParse(input).success;
+const errors = (input: unknown) => {
+  const result = eventInput.safeParse(input);
+  return result.success ? {} : errorsFrom(result.error);
+};
 
 describe("event forms", () => {
   it("has an example for every category", () => {
     expect(Object.keys(examples).sort()).toEqual(EVENT_KINDS.map((k) => k.id).sort());
   });
   it.each(Object.entries(examples))("accepts a %s", (_, input) => {
-    expect(eventInput.safeParse(input).error).toBeUndefined();
+    expect(errors(input)).toEqual({});
   });
-  it("tidies contact details and reminds the day before and on the day", () => {
-    const saved = eventInput.parse(examples.birthday);
-    expect(saved).toMatchObject({ person: { new: { instagram: "asha.r", email: null } }, remindDaysBefore: [1, 0] });
+  it("tidies contact details and turns reminders and the lock on", () => {
+    expect(eventInput.parse(examples.birthday)).toMatchObject({
+      newPerson: { phone: "+919876543210", instagram: "asha.r", email: null },
+      remindDaysBefore: [1, 0],
+      lockedUntilDate: true,
+    });
   });
-  it("needs a way to forward the link", () => {
-    expect(valid({ ...examples.birthday, person: { new: { name: "Asha" } } })).toBe(false);
-    expect(valid({ ...examples.birthday, person: { new: { name: "Asha", instagram: "asha" } } })).toBe(true);
+  it("points each problem at its own field", () => {
+    expect(errors({ ...examples.birthday, newPerson: { name: "Asha" } })).toHaveProperty(["newPerson.phone"]);
+    expect(errors({ ...examples.birthday, newPerson: null })).toHaveProperty("personIds");
+    expect(errors({ ...examples.letter, personIds: [id, "7f1b6a52-6a8e-4a55-9a0e-0d3a3b1f2c12"] })).toHaveProperty("personIds");
+    expect(errors({ ...examples.birthday, date: { month: 2, day: 29, year: 2001 } })).toHaveProperty(["date.day"]);
+    expect(errors({ ...examples.festival, date: { ...day, year: null } })).toHaveProperty(["date.year"]);
+    expect(errors({ ...examples.other, date: { ...day, year: null } })).toHaveProperty(["date.year"]);
+    expect(errors({ ...examples.birthday, date: { year: null } })).toHaveProperty(["date.month"]);
+    expect(errors({ ...examples.letter, message: " " })).toHaveProperty("message");
+    expect(errors({ ...examples.memory, photoIds: [] })).toHaveProperty("photoIds");
   });
-  it("rejects fields from another category", () => {
-    expect(valid({ ...examples.festival, person })).toBe(false);
-    expect(valid({ ...examples.birthday, recipients: [friendId] })).toBe(false);
-  });
-  it("rejects impossible or incomplete dates", () => {
-    expect(valid({ ...examples.birthday, dateOfBirth: { month: 2, day: 29, year: 2001 } })).toBe(false);
-    expect(valid({ ...examples.festival, date: { ...day, year: null } })).toBe(false);
-    expect(valid({ ...examples.other, date: { ...day, year: null } })).toBe(false);
-  });
-  it("rejects an empty letter and a memory without photos", () => {
-    expect(valid({ ...examples.letter, message: " " })).toBe(false);
-    expect(valid({ ...examples.memory, photoIds: [] })).toBe(false);
+  it("rejects fields from another category and songs from other sites", () => {
+    expect(errors({ ...examples.festival, partnerName: "Ravi" })).not.toEqual({});
+    const track = { id: 1, title: "T", artist: "A", artwork: "https://is1-ssl.mzstatic.com/a.jpg", preview: "https://audio-ssl.itunes.apple.com/a.m4a" };
+    expect(errors({ ...examples.festival, track })).toEqual({});
+    expect(errors({ ...examples.festival, track: { ...track, preview: "https://apple.com.evil.example/a.m4a" } })).not.toEqual({});
+    expect(errors({ ...examples.festival, track: { ...track, preview: "https://notapple.com/a.m4a" } })).not.toEqual({});
   });
 });
 

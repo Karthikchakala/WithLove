@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
   // Parent folders hold other projects; keep file tracing inside this one.
   turbopack: { root: import.meta.dirname },
   async headers() {

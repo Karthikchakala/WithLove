@@ -5,21 +5,29 @@ The app reminds the owner; the owner forwards the link by hand. **It never conta
 
 ## Flow
 
-1. `/admin` (owner's Google account only) shows seven categories: Birthdays, Letters, Memories,
-   Special Days, Festivals, Anniversaries, Others.
-2. A category opens its own form (`src/features/events/schema.ts`).
-3. Saving creates the friend if new, the event, and one card per recipient with its link `/c/[token]`.
-4. A daily job emails the owner: the link, phone, Instagram and email of everyone due, with copy/open links.
-5. The owner forwards the link, then marks the card as forwarded.
+1. `/admin` (owner's Google account only) shows what's coming up, then six categories: Birthdays, Letters,
+   Memories, Festivals, Anniversaries, Others. `/admin/people` holds everyone, each with their notes and all their events.
+2. A category opens its own form (`src/features/events/schema.ts`) for an existing person or a new one.
+3. Saving creates the person if new, the event, and one unfinished card per recipient. Its link shows "not found".
+4. The owner previews the page and marks it ready, which turns on `/c/[token]`. Until the date it shows a
+   countdown to midnight, unless the lock is switched off for that event.
+5. Not built yet: reminder emails to the owner at 8 PM the day before and 8 AM on the day, with the link and contact details.
+6. The owner forwards the link and marks it forwarded. The first tap on the page marks it opened.
 
-After a yearly event passes, the job creates next year's card as a draft with an unused birthday template.
-If a card is still a draft when its reminder is due, the email says so and links to the dashboard instead.
+After a yearly event passes, opening the dashboard prepares next year's card as unfinished.
+Only birthdays have a public page so far (`PAGE_BUILT`). It doesn't show photos or play the song yet.
+
+## Running it
+
+- `npm run dev` without `SUPABASE_URL` is local test mode: no login, with the database and photos in `.data/`.
+  Production builds never use it and refuse to open the dashboard until every setting in `.env.example` is filled.
+- Tests use an in-memory Postgres. `TEST_DATABASE_URL` points the data tests at an empty real one instead.
 
 ## Rules
 
 - **Owner access** is checked on the server in every admin page and action, against `ADMIN_EMAIL`.
 - **Links** work for anyone who has them, so tokens are random, pages are not indexed, and links can be revoked.
-- **Database** access is server-only. RLS is on with no policies.
+- **Database** access is server-only, through a direct Postgres connection. RLS is on with no policies.
 - **One link per person**, even for festivals and shared memories.
 - **Birthday templates never repeat** for a friend; the database enforces it.
 - **Birth years stay on the server**; the page receives only the age.

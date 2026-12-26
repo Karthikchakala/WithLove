@@ -33,10 +33,9 @@ beforeAll(async () => {
 });
 
 describe("events", () => {
-  it("accepts all seven kinds", async () => {
+  it("accepts all six kinds", async () => {
     await event("letter", { friend_id: friend });
     await event("memory", {});
-    await event("special_day", { friend_id: friend, month: 6, day: 1, repeats_yearly: true });
     await event("festival", { month: 10, day: 29, year: 2027 });
     await event("anniversary", { friend_id: friend, month: 5, day: 9, year: 2020, repeats_yearly: true, partner_name: "Asha" });
     await event("other", { month: 7, day: 4, year: 2027 });
@@ -71,11 +70,6 @@ describe("cards", () => {
     await expect(
       card(birthday, 2029, "balloon-sky", { kind: "festival", status: "draft" }),
     ).rejects.toThrow(/foreign key/);
-  });
-  it("needs a template before it is ready", async () => {
-    await expect(
-      card(birthday, 2030, null, { kind: "birthday", status: "ready" }),
-    ).rejects.toThrow(/cards_template_before_ready/);
   });
 });
 

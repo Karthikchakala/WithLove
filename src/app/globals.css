@@ -1,3 +1,6 @@
+/* Declared first so the dashboard's Tailwind layers stack correctly on top of these basics. */
+@layer theme, base, components, utilities;
+
 :root {
   --cream: #fbf0e6;
   --ink: #34203f;
@@ -8,14 +11,16 @@
   --line: #e6cfd0;
   color-scheme: light;
 }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--cream);
-  color: var(--ink);
-  font-family: var(--font-body), system-ui, sans-serif;
-  line-height: 1.5;
+@layer base {
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-body), system-ui, sans-serif;
+    line-height: 1.5;
+  }
+  button { font: inherit; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--berry); outline-offset: 3px; }
 }
-button { font: inherit; touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--berry); outline-offset: 3px; }

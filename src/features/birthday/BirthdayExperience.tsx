@@ -34,9 +34,11 @@ type Props = {
   card: BirthdayCard;
   /** Adds mic and speed readings for checking real phones. */
   testing?: boolean;
+  /** Runs on the first tap. Left out of previews, so they don't count as opened. */
+  onBegin?: () => Promise<void>;
 };
 
-export function BirthdayExperience({ card, testing = false }: Props) {
+export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
   const [device, setDevice] = useState<ReturnType<typeof readDevice> | null>(null);
   const [tier, setTier] = useState<QualityTier | null>(null);
   const [phase, setPhase] = useState<Phase>("start");
@@ -99,6 +101,8 @@ export function BirthdayExperience({ card, testing = false }: Props) {
   const begin = () => {
     setPhase("candles");
     void mic.start();
+    // Their surprise matters more than our tracking, so a failure here is ignored.
+    void onBegin?.().catch(() => {});
     later(() => setWaited(true), GIFT_BUTTON_MS);
   };
 
