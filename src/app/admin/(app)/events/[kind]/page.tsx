@@ -40,6 +40,7 @@ export default async function Page({ params, searchParams }: Props) {
           people={people.filter((p) => !withBirthday.has(p.id)).map(({ id, name, tier }) => ({ id, name, tier }))}
           startWith={people.some((p) => p.id === person) ? person : undefined}
           templates={availableTemplates(kind, [])}
+          today={today()}
         />
       </div>
       {saved.length > 0 && (

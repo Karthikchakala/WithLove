@@ -15,16 +15,26 @@ The app reminds the owner; the owner forwards the link by hand. **It never conta
 6. The owner forwards the link and marks it forwarded. The first tap on the page marks it opened.
 
 After a yearly event passes, opening the dashboard prepares next year's card as unfinished.
-Birthdays, letters and memories have public pages so far (`PAGE_BUILT`). `src/features/gift/` holds what every page shares:
+Every category has a public page. `src/features/gift/` holds what every page shares:
 the link rules, photos (which load through the same checks as the page) and the song, a looping 30-second Apple
 preview that starts when the gift opens. To add a category, build its page, then add it to `gift/load.ts` and `GiftPage`.
 
-### Birthday templates
+### Festivals, anniversaries and other occasions
+
+These share one page (`src/features/celebration/`): painted doors that part onto a full-screen 3D scene, with the message
+and photos below it. A memory uses it too if the owner picks a scene; otherwise it is the pile of prints.
+`card.ts` decides the words and the scene. An anniversary is counted from the wedding date.
+
+`src/features/events/festivals.ts` lists the festivals known by name, with their greeting, scene and date.
+**Once a year, add next year's dates there** for those that follow the moon. Any other festival still works, with the gift box.
+Try them at `/test/scene?title=Diwali&photos=5` (also `kind`, `partner`, `template`, `message`, `quality`).
+
+### 3D scenes
 
 After the cake, a birthday can open into a full-screen 3D scene (`src/templates/`), with the message and photos below it.
-Balloon Sky, Memory Carousel and Lantern Lake are finished; the dashboard offers only entries in `registry.ts` that have a `load`.
+The dashboard offers only entries in `registry.ts` that have a `load`, for the categories listed in their `kinds`.
 Without a template, or on devices without 3D, the message and photos follow the cake directly.
-To add one: build the scene from `kit.tsx` and `features/stage/`, then give its registry entry a `load` and a `sky`.
+To add one: build the scene from `kit.tsx`, `festive.tsx` and `features/stage/`, then give its registry entry a `load`, a `sky` and `doors`.
 Aim for at most 50 draws and 100k triangles. Try it at `/test/blow?template=<id>&quality=low|medium|high|2d`.
 
 ## Running it

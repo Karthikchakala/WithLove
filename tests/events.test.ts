@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ordinal, sceneFor, toSceneCard, type SceneRow } from "@/features/celebration/card";
+import { FESTIVALS, findFestival, nextFestivalDate } from "@/features/events/festivals";
 import { EVENT_KINDS, eventInput } from "@/features/events/schema";
 import { errorsFrom } from "@/lib/forms";
 import { availableTemplates, TEMPLATES } from "@/templates/registry";
@@ -54,22 +56,80 @@ describe("event forms", () => {
 });
 
 describe("templates", () => {
-  it("has 10 with unique ids, all usable for birthdays", () => {
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(10);
-    expect(TEMPLATES.every((t) => t.kinds.includes("birthday"))).toBe(true);
-  });
-  it("offers only finished ones this friend hasn't had", () => {
+  it("have unique ids, and every finished one can be shown", async () => {
+    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
+    const finished = TEMPLATES.filter((t) => t.load);
+    const scenes = await Promise.all(finished.map((t) => t.load!()));
+    finished.forEach((t, i) => {
+      expect(t.sky, t.id).toBeDefined();
+      expect(t.doors, t.id).toBeDefined();
+      expect(typeof scenes[i]!.default, t.id).toBe("function");
+    });
+  }, 30_000);
+  it("offer a birthday only finished ones this friend hasn't had", () => {
     const offered = (used: string[]) => availableTemplates("birthday", used).map((t) => t.id);
-    expect(offered([])).toEqual(["balloon-sky", "carousel", "lantern-lake"]);
-    expect(offered(["carousel"])).toEqual(["balloon-sky", "lantern-lake"]);
+    expect(offered([])).toEqual(["balloon-sky", "carousel", "lantern-lake", "gift-box"]);
+    expect(offered(["carousel"])).toEqual(["balloon-sky", "lantern-lake", "gift-box"]);
   });
-  it("offers none where the page can't show them", () => {
-    expect(availableTemplates("anniversary", [])).toEqual([]);
+  it("offer every kind of page except letters at least one", () => {
+    for (const { id: kind } of EVENT_KINDS) expect(availableTemplates(kind, []).length > 0, kind).toBe(kind !== "letter");
   });
-  it("gives every finished one a sky, and its scene loads", async () => {
-    for (const t of TEMPLATES.filter((t) => t.load)) {
-      expect(t.sky).toBeDefined();
-      expect(typeof (await t.load!()).default).toBe("function");
+});
+
+describe("festivals", () => {
+  it.each([
+    ["Happy New Year 2027", "new-year"], ["Telugu New Year", "ugadi"], ["Makar Sankranthi", "sankranti"], ["Pongal", "sankranti"],
+    ["Yugadi", "ugadi"], ["Dussehra", "dasara"], ["Dasara", "dasara"], ["Bathukamma", "dasara"], ["Deepavali", "diwali"], ["Raksha Bandhan", "rakhi"],
+  ])("knows %s", (title, festival) => expect(findFestival(title)?.id).toBe(festival));
+  it("doesn't mistake other titles for one", () => {
+    for (const title of ["Holiday trip", "Reid's party", "Onam"]) expect(findFestival(title)).toBeUndefined();
+  });
+  it("each has its own name matched and a finished scene that festivals may use", () => {
+    const usable = availableTemplates("festival", []).map((t) => t.id);
+    for (const f of FESTIVALS) {
+      expect(findFestival(f.name)).toBe(f);
+      expect(usable).toContain(f.templateId);
     }
+  });
+  it("gives the next date, including today", () => {
+    const next = (title: string, today: string) => nextFestivalDate(findFestival(title)!, today);
+    expect(next("New Year", "2026-12-26")).toBe("2027-01-01");
+    expect(next("New Year", "2027-01-01")).toBe("2027-01-01");
+    expect(next("Diwali", "2026-12-26")).toBe("2027-10-29");
+    expect(next("Diwali", "2027-10-30")).toBeNull();
+    expect(next("Holi", "2026-12-26")).toBeNull();
+  });
+});
+
+describe("celebration pages", () => {
+  const card = (change: Partial<SceneRow>) =>
+    toSceneCard({
+      kind: "festival", title: "Diwali", year: 2027, occursOn: "2027-10-29", content: {},
+      friend: { name: "Asha", nickname: null }, event: { month: 10, day: 29, year: 2027 }, ...change,
+    });
+  const wedding = { kind: "anniversary", title: "Anniversary", occursOn: "2027-02-03", event: { month: 2, day: 3, year: 2020 } } as const;
+
+  it("counts like people do", () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 25, 50, 101, 111].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "25th", "50th", "101st", "111th"]);
+  });
+  it("greet each festival by name, in Telugu too where we know it", () => {
+    expect(card({})).toMatchObject({ heading: "Happy Diwali, Asha", notes: [{ lang: "te" }], templateId: "festival-of-lights", spell: null });
+    expect(card({ title: "Eid" })).toMatchObject({ heading: "Eid Mubarak, Asha", notes: [], templateId: "lantern-lake" });
+    expect(card({ title: "Onam" })).toMatchObject({ heading: "Happy Onam, Asha", templateId: "gift-box" });
+    expect(card({ title: "New Year", year: 2028 })).toMatchObject({ spell: "2028", templateId: "midnight-fireworks" });
+  });
+  it("work out the anniversary from the wedding date", () => {
+    expect(card({ ...wedding, partnerName: "Ravi" })).toMatchObject({
+      heading: "Happy 7th anniversary, Asha & Ravi", templateId: "golden-rings",
+      notes: [{ text: "Together since 3 February 2020" }, { text: "2,557 days and counting" }],
+    });
+    expect(card({ ...wedding, event: { month: 2, day: 3, year: null } })).toMatchObject({ heading: "Happy anniversary, Asha", notes: [] });
+    // On the wedding day itself there is no "0th" anniversary.
+    expect(card({ ...wedding, year: 2020, occursOn: "2020-02-03" }).heading).toBe("Happy anniversary, Asha");
+  });
+  it("use the chosen scene only if it can be shown", () => {
+    expect(sceneFor("festival", "Diwali", "gift-box")).toBe("gift-box");
+    expect(sceneFor("festival", "Diwali", "not-a-scene")).toBe("festival-of-lights");
+    expect(sceneFor("other", "Diwali party", null)).toBe("gift-box");
   });
 });

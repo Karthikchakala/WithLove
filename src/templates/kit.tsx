@@ -49,8 +49,12 @@ function heartPrint(index: number) {
 
 export type Print = { map: THREE.Texture; ratio: number };
 
-/** One print per photo. Hearts stand in while a photo loads, if it fails, or when there are none. */
-export function usePrints(photos: readonly GiftPhoto[], atLeast: number, longSide: number): Print[] {
+/** One print per photo, up to `most`. Hearts stand in while a photo loads, if it fails, or when there are none. */
+export function usePrints(given: readonly GiftPhoto[], atLeast: number, longSide: number, most = Infinity): Print[] {
+  // Compared by address: a new list of the same photos must not load them all again.
+  const wanted = given.slice(0, most);
+  const [photos, setPhotos] = useState(wanted);
+  if (wanted.map((p) => p.src).join(" ") !== photos.map((p) => p.src).join(" ")) setPhotos(wanted);
   const count = Math.max(atLeast, photos.length);
   const hearts = useMemo(() => Array.from({ length: count }, (_, i) => ({ map: heartPrint(i), ratio: 0.8 })), [count]);
   const [loaded, setLoaded] = useState<Record<string, Print>>({});

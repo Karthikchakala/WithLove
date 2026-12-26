@@ -4,7 +4,7 @@ import { dateIn, nextOccurrence } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { FormProblem } from "@/lib/forms";
 import { TEMPLATES } from "@/templates/registry";
-import { PAGE_BUILT, type CardEdit, type EventInput, type EventKind, type Track } from "./schema";
+import type { CardEdit, EventInput, EventKind, Track } from "./schema";
 
 export type CardStatus = "unfinished" | "ready" | "forwarded" | "opened";
 
@@ -279,7 +279,6 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
 export async function setStatus(db: Db, id: string, status: "draft" | "ready" | "forwarded") {
   const card = await getCard(db, id);
   if (!card) throw new FormProblem("form", "This page no longer exists");
-  if (status !== "draft" && !PAGE_BUILT[card.kind]) throw new FormProblem("form", "This kind of page isn't built yet");
   await db.query(
     `update cards set status = $2::card_status, forwarded_at = case when $2 = 'forwarded' then now() end where id = $1`,
     [id, status],

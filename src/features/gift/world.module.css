@@ -15,14 +15,15 @@
 }
 /* Without 3D, the sky becomes a banner rather than an empty screen. */
 .scene[data-flat="true"] { height: auto; min-height: 50svh; justify-content: space-evenly; }
-.scene[data-text="light"] h1, .scene[data-text="light"] .controls > p { color: #fff; }
+.scene[data-text="light"] header, .scene[data-text="light"] .controls > p { color: #fff; }
 .canvas, .canvas > * { position: absolute !important; inset: 0; }
 /* The scene fades out behind the heading, so the name always reads clearly. */
 .canvas { mask-image: linear-gradient(transparent 3.5rem, #000 9rem); }
-.scene h1, .controls { position: relative; pointer-events: none; }
+.scene header, .controls { position: relative; pointer-events: none; }
 .controls a, .controls button { pointer-events: auto; }
+.scene header { max-width: min(100%, 62rem); }
+.scene header p { margin: 0.35rem 0 0; font-size: 1.05rem; }
 .scene h1 {
-  max-width: 100%;
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
@@ -34,6 +35,9 @@
 }
 .controls { width: min(100%, 22rem); }
 .controls > p { margin: 0 0 0.75rem; }
+/* A soft halo keeps small words readable over whatever the scene puts behind them. */
+.scene header p, .controls > p { text-shadow: 0 0 0.35rem var(--halo), 0 0 0.35rem var(--halo), 0 0 0.8rem var(--halo); --halo: rgb(255 250 240 / 0.85); }
+.scene[data-text="light"] header p, .scene[data-text="light"] .controls > p { --halo: rgb(20 8 40 / 0.75); }
 .next {
   display: inline-flex;
   align-items: center;

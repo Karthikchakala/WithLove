@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { saveEventAction } from "@/app/admin/actions";
-import { Check, DateField, Field, FormMessage, NO_DATE, readDate } from "@/components/fields";
+import { Check, DateField, Field, FormMessage, Group, NO_DATE, readDate } from "@/components/fields";
 import { NEW_PERSON, type PersonDraft } from "@/features/people/PersonForm";
 import type { FormErrors } from "@/lib/forms";
 import { NEW_PAGE, PageFields, readPage } from "./PageFields";
+import { FESTIVALS, findFestival, nextFestivalDate, OCCASIONS } from "./festivals";
 import { PeoplePicker } from "./PeoplePicker";
 import { isForOnePerson, kindInfo, type EventKind } from "./schema";
 import type { TemplateChoice } from "@/templates/registry";
@@ -15,6 +16,7 @@ type Props = {
   people: { id: string; name: string; tier: number }[];
   startWith?: string;
   templates: TemplateChoice[];
+  today: string;
 };
 
 const TITLE_EXAMPLE: Partial<Record<EventKind, string>> = {
@@ -24,12 +26,12 @@ export const DATE_TEXT: Record<EventKind, { legend: string; hint?: string; year?
   birthday: { legend: "Date of birth", hint: "The year shows their age on the cake. Leave it out if you don't know it.", year: "Year (optional)" },
   letter: { legend: "When to send it (optional)", hint: "Leave empty to send it whenever you like" },
   memory: { legend: "When to send it (optional)", hint: "Leave empty to send it whenever you like" },
-  festival: { legend: "Date this year" },
-  anniversary: { legend: "The day it began", hint: "The year shows how long it's been. Leave it out if you don't know it.", year: "Year (optional)" },
+  festival: { legend: "Date", hint: "Filled in when we know it. Festivals that follow the moon can differ by a day, so check your local calendar." },
+  anniversary: { legend: "Wedding date", hint: "Their page comes round on this day every year. The year shows which anniversary it is; leave it out if you don't know it.", year: "Year (optional)" },
   other: { legend: "Date" },
 };
 
-export function EventForm({ kind, people, startWith, templates }: Props) {
+export function EventForm({ kind, people, startWith, templates, today }: Props) {
   const [personIds, setPersonIds] = useState<string[]>(startWith ? [startWith] : []);
   const [newPerson, setNewPerson] = useState<PersonDraft | null>(people.length === 0 ? NEW_PERSON : null);
   const [title, setTitle] = useState("");
@@ -62,8 +64,16 @@ export function EventForm({ kind, people, startWith, templates }: Props) {
   return (
     <form className="space-y-7" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <PeoplePicker people={people} many={!isForOnePerson(kind)} selected={personIds} onSelect={setPersonIds} newPerson={newPerson} onNewPerson={setNewPerson} errors={errors} />
+      {kind === "festival" && (
+        <Ideas legend="Which festival?" names={FESTIVALS.map((f) => f.name)} chosen={findFestival(title)?.name} onChoose={(name) => {
+          setTitle(name);
+          const next = nextFestivalDate(findFestival(name)!, today)?.split("-").map((n) => String(Number(n)));
+          setDate(next ? { year: next[0]!, month: next[1]!, day: next[2]! } : NO_DATE);
+        }} />
+      )}
+      {kind === "other" && <Ideas legend="What's the occasion?" names={OCCASIONS} chosen={title} onChoose={setTitle} />}
       {hasTitle && (
-        <Field label={kind === "festival" ? "Festival" : "Title"} error={errors.title}>
+        <Field label={kind === "festival" ? "Festival name" : "Title"} error={errors.title}>
           {(p) => <input {...p} className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={TITLE_EXAMPLE[kind]} />}
         </Field>
       )}
@@ -81,5 +91,21 @@ export function EventForm({ kind, people, startWith, templates }: Props) {
         {uploading ? "Waiting for photos…" : saving ? "Saving…" : `Save ${kindInfo(kind).one.toLowerCase()}`}
       </button>
     </form>
+  );
+}
+
+/** One tap fills in the title. Typing something else always works too. */
+function Ideas({ legend, names, chosen, onChoose }: { legend: string; names: readonly string[]; chosen?: string; onChoose: (name: string) => void }) {
+  return (
+    <Group legend={legend} hint="Pick one, or type your own below">
+      <div className="flex flex-wrap gap-2">
+        {names.map((name) => (
+          <button key={name} type="button" aria-pressed={name === chosen} onClick={() => onChoose(name)}
+            className="min-h-11 rounded-full border border-line bg-white px-4 font-semibold hover:border-berry aria-pressed:border-berry aria-pressed:bg-berry aria-pressed:text-white">
+            {name}
+          </button>
+        ))}
+      </div>
+    </Group>
   );
 }

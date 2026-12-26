@@ -15,14 +15,18 @@ const Gift3D = dynamic(() => import("@/templates/Gift3D"), { ssr: false });
 type Props = {
   template: Template;
   gift: Gift;
+  heading: string;
+  notes?: { text: string; lang?: string }[];
+  /** Something for the scene to spell out. */
+  spell?: string | null;
   song: ReturnType<typeof useSong>;
   /** Null when this device can't run 3D. Everything else still shows. */
   quality: QualitySettings | null;
   onGiveUp: (reason: string) => void;
 };
 
-/** The surprise: a full-screen 3D scene, with their message and photos below it. */
-export function World({ template, gift, song, quality, onGiveUp }: Props) {
+/** A full-screen 3D scene, with their message and photos below it. */
+export function World({ template, gift, heading: words, notes = [], spell = null, song, quality, onGiveUp }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [settled, setSettled] = useState(false);
 
@@ -40,12 +44,14 @@ export function World({ template, gift, song, quality, onGiveUp }: Props) {
       <section className={styles.scene} data-text={template.sky?.text} data-flat={!quality} style={{ background: template.sky?.background }}>
         {quality && (
           <div className={styles.canvas}>
-            <Gift3D templateId={template.id} photos={gift.photos} quality={quality} measure={settled} onGiveUp={onGiveUp} />
+            <Gift3D templateId={template.id} photos={gift.photos} spell={spell} quality={quality} measure={settled} onGiveUp={onGiveUp} />
           </div>
         )}
-        <h1 ref={heading} tabIndex={-1}>
-          For you, {gift.name}
-        </h1>
+        <header>
+          <h1 ref={heading} tabIndex={-1}>{words}</h1>
+          {notes.map((note) => <p key={note.text} lang={note.lang}>{note.text}</p>)}
+          {!gift.message && gift.from && <p>From {gift.from}</p>}
+        </header>
         <div className={styles.controls}>
           {quality && template.hint && <p>{template.hint}</p>}
           {gift.track && <SongPlayer track={gift.track} song={song} />}

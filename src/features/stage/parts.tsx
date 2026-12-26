@@ -42,7 +42,7 @@ export function Studio() {
 }
 
 /** Draws any number of copies of one shape in a single call. */
-export function Many({ geometry, items, roughness, painted = true }: { geometry: THREE.BufferGeometry; items: readonly Item[]; roughness: number; painted?: boolean }) {
+export function Many({ geometry, items, roughness, metalness = 0, painted = true, twoSided = false }: { geometry: THREE.BufferGeometry; items: readonly Item[]; roughness: number; metalness?: number; painted?: boolean; twoSided?: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current!;
@@ -64,7 +64,7 @@ export function Many({ geometry, items, roughness, painted = true }: { geometry:
 
   return (
     <instancedMesh key={items.length} ref={ref} args={[geometry, undefined, items.length]} frustumCulled={false} castShadow receiveShadow>
-      <meshStandardMaterial roughness={roughness} vertexColors={painted} />
+      <meshStandardMaterial roughness={roughness} metalness={metalness} vertexColors={painted} side={twoSided ? THREE.DoubleSide : THREE.FrontSide} />
     </instancedMesh>
   );
 }

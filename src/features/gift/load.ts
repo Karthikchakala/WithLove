@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { toBirthdayCard, type BirthdayCard, type BirthdayCardRow } from "@/features/birthday/card";
+import { toSceneCard, type SceneCard, type SceneRow } from "@/features/celebration/card";
 import type { EventKind } from "@/features/events/schema";
 import type { LetterCard } from "@/features/letter/LetterExperience";
 import type { MemoryCard } from "@/features/memory/MemoryExperience";
@@ -8,25 +9,26 @@ import type { Db } from "@/lib/db";
 import { readGift, readHappenedOn } from "./content";
 
 const ROW = `
-  select c.event_kind as kind, e.title, c.year, c.content, c.track, c.template_id as "templateId", c.occurs_on::text as "occursOn", e.locked_until_date as locked,
+  select c.event_kind as kind, e.title, c.year, c.content, c.track, c.template_id as "templateId", c.occurs_on::text as "occursOn", e.locked_until_date as locked, e.partner_name as "partnerName",
     json_build_object('name', f.name, 'nickname', f.nickname) as friend,
     json_build_object('month', e.month, 'day', e.day, 'year', e.year) as event,
     (select coalesce(json_agg(json_build_object('id', m.id, 'width', m.width, 'height', m.height) order by cm.position), '[]')
      from card_media cm join media m on m.id = cm.media_id where cm.card_id = c.id) as photos
   from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
-type Row = BirthdayCardRow & { kind: EventKind; title: string; occursOn: string | null; locked: boolean };
+type Row = BirthdayCardRow & SceneRow & { kind: EventKind; locked: boolean };
 
-export type GiftCard = ({ kind: "birthday" } & BirthdayCard) | ({ kind: "letter" } & LetterCard) | ({ kind: "memory" } & MemoryCard);
+export type GiftCard = ({ kind: "birthday" } & BirthdayCard) | ({ kind: "letter" } & LetterCard) | ({ kind: "memory" } & MemoryCard) | ({ kind: "scene" } & SceneCard);
 
 /** Null when there is no page to show yet. */
 function toCard(row: Row, photoBase: string): GiftCard | null {
   if (row.kind === "birthday") return { kind: "birthday", ...toBirthdayCard(row, photoBase) };
   if (row.kind === "letter") return { kind: "letter", ...readGift(row, photoBase), title: row.title };
   // A memory is its photos, so without any there is nothing to show.
-  if (row.kind === "memory" && row.photos?.length) {
+  if (row.kind === "memory" && !row.photos?.length) return null;
+  if (row.kind === "memory" && !row.templateId) {
     return { kind: "memory", ...readGift(row, photoBase), title: row.title, happenedOn: readHappenedOn(row.content) };
   }
-  return null;
+  return { kind: "scene", ...toSceneCard(row, photoBase) };
 }
 
 export type PublicCard = { state: "open"; card: GiftCard } | { state: "locked"; name: string; opensOn: string };

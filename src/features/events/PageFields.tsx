@@ -42,11 +42,19 @@ type Props = {
   templates: TemplateChoice[];
 };
 
+/** What they get when no template is chosen. */
+const NO_TEMPLATE: Partial<Record<EventKind, { label: string; hint: string }>> = {
+  birthday: { label: "Just the cake", hint: "Just the cake. Choose a template to add a 3D surprise after the candles." },
+  memory: { label: "Pile of prints", hint: "Photo prints to turn over and swipe through. Choose a template for a 3D scene instead." },
+};
+const BEST_MATCH = { label: "Best match", hint: "Picks the 3D scene made for the occasion." };
+
 /** The part every category shares: words, photos, song and when to remind you. */
 export function PageFields({ kind, value, onChange, onBusy, errors, templates }: Props) {
   const set = <K extends keyof PageDraft>(key: K, next: PageDraft[K]) => onChange((d) => ({ ...d, [key]: next }));
   const letter = kind === "letter";
   const template = templates.find((t) => t.id === value.templateId);
+  const none = NO_TEMPLATE[kind] ?? BEST_MATCH;
   return (
     <>
       <Field label={letter ? "Your letter" : "Message (optional)"} hint={letter ? undefined : "You can write this later"} error={errors.message}>
@@ -69,12 +77,12 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates }:
       {templates.length > 0 && (
         <Field
           label="Template"
-          hint={template ? `${template.concept} Best with ${template.photos[0]} to ${template.photos[1]} photos.` : "Just the cake. Choose a template to add a 3D surprise after the candles."}
+          hint={template ? `${template.concept} Best with ${template.photos[0]} to ${template.photos[1]} photos.` : none.hint}
           error={errors.templateId}
         >
           {(p) => (
             <select {...p} className="input" value={value.templateId} onChange={(e) => set("templateId", e.target.value)}>
-              <option value="">Just the cake</option>
+              <option value="">{none.label}</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           )}

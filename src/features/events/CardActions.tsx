@@ -6,9 +6,9 @@ import { CopyButton } from "@/components/CopyButton";
 import type { Person } from "@/features/people/data";
 import type { CardStatus } from "./data";
 
-type Props = { cardId: string; status: CardStatus; link: string; pageBuilt: boolean; person: Person; lockedUntil: string | null };
+type Props = { cardId: string; status: CardStatus; link: string; person: Person; lockedUntil: string | null };
 
-export function CardActions({ cardId, status, link, pageBuilt, person, lockedUntil }: Props) {
+export function CardActions({ cardId, status, link, person, lockedUntil }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const change = (next: "draft" | "ready" | "forwarded") =>
@@ -17,9 +17,6 @@ export function CardActions({ cardId, status, link, pageBuilt, person, lockedUnt
       setError(errors ? Object.values(errors)[0]! : null);
     });
 
-  if (!pageBuilt) {
-    return <p className="panel px-4 py-3 text-muted">Saved. The page they'll open for this category isn't built yet, so there's no link to send.</p>;
-  }
   const preview = <a href={`/admin/cards/${cardId}/preview`} target="_blank" className="btn-quiet w-full">Preview their page</a>;
   if (status === "unfinished") {
     return (

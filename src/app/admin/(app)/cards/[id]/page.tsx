@@ -7,7 +7,6 @@ import { KindIcon, PageTitle, SectionTitle, StatusBadge } from "@/components/ui"
 import { CardActions, DeleteEventButton } from "@/features/events/CardActions";
 import { CardEditForm } from "@/features/events/CardEditForm";
 import { getCard, usedTemplates } from "@/features/events/data";
-import { PAGE_BUILT } from "@/features/events/schema";
 import { getPerson } from "@/features/people/data";
 import { ContactDetails } from "@/features/people/ProfileParts";
 import { requireOwner } from "@/lib/auth";
@@ -58,7 +57,6 @@ export default async function Page({ params, searchParams }: Props) {
               cardId={card.id}
               status={card.status}
               link={`${await siteUrl()}/c/${card.token}`}
-              pageBuilt={PAGE_BUILT[card.kind]}
               person={person!}
               lockedUntil={card.lockedUntilDate && card.occursOn && card.occursOn > today() ? formatDate(card.occursOn) : null}
             />

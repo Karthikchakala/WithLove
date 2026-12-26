@@ -17,16 +17,6 @@ export type EventKind = (typeof EVENT_KINDS)[number]["id"];
 export const kindInfo = (kind: EventKind) => EVENT_KINDS.find((k) => k.id === kind)!;
 export const isEventKind = (value: string): value is EventKind => EVENT_KINDS.some((k) => k.id === value);
 
-/** Categories whose public page exists. Only these can be marked ready, so no one is sent a dead link. */
-export const PAGE_BUILT: Record<EventKind, boolean> = {
-  birthday: true,
-  letter: true,
-  memory: true,
-  festival: false,
-  anniversary: false,
-  other: false,
-};
-
 const recipients = {
   personIds: z.array(z.uuid()).default([]),
   newPerson: personInput.nullable().default(null),

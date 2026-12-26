@@ -193,9 +193,28 @@ describe("links", () => {
     await events.updateCard(db, one!, editOf(first, { happenedOn: null }), TODAY);
     expect(await loadPreview(db, two!)).toMatchObject({ happenedOn: null });
   });
-  it("can't be marked ready while that kind of page doesn't exist", async () => {
-    const [id] = await create({ kind: "festival", personIds: [await person("Dead")], title: "Holi", date: { month: 3, day: 22, year: 2027 } });
-    await expect(events.setStatus(db, id!, "ready")).rejects.toEqual(problem("form"));
+  it("open festivals, anniversaries and other occasions on their day", async () => {
+    const p = await person("Party");
+    const open = async (input: object, day: string) => {
+      const [id] = await create({ personIds: [p], ...input });
+      await events.setStatus(db, id!, "ready");
+      const { token } = (await events.getCard(db, id!))!;
+      expect(await loadPublicCard(db, token, new Date(indiaNoon(day).getTime() - 86_400_000))).toEqual({ state: "locked", name: "Party", opensOn: day });
+      return (await loadPublicCard(db, token, indiaNoon(day))) as { card: object };
+    };
+    const [festival, anniversary, other] = [
+      await open({ kind: "festival", title: "New Year", message: "Cheers", date: { month: 1, day: 1, year: 2027 } }, "2027-01-01"),
+      await open({ kind: "anniversary", partnerName: "Meera", date: { month: 2, day: 3, year: 2020 } }, "2027-02-03"),
+      await open({ kind: "other", title: "Farewell", repeatsYearly: false, templateId: "balloon-sky", date: { month: 5, day: 2, year: 2027 } }, "2027-05-02"),
+    ];
+    expect(festival.card).toMatchObject({ kind: "scene", heading: "Happy New Year, Party", spell: "2027", message: "Cheers", templateId: "midnight-fireworks" });
+    expect(anniversary.card).toMatchObject({ kind: "scene", heading: "Happy 7th anniversary, Party & Meera", templateId: "golden-rings" });
+    expect(other.card).toMatchObject({ kind: "scene", heading: "Farewell", notes: [{ text: "For Party" }], templateId: "balloon-sky" });
+  });
+  it("open a memory in a 3D scene when one was chosen", async () => {
+    const photo = await events.addMedia(db, { path: "beach.webp", width: 40, height: 30 });
+    const [id] = await create({ kind: "memory", personIds: [await person("Beach")], title: "Goa", templateId: "carousel", photoIds: [photo] });
+    expect(await loadPreview(db, id!)).toMatchObject({ kind: "scene", heading: "Goa", templateId: "carousel", photos: [{ width: 40 }] });
   });
 });
 

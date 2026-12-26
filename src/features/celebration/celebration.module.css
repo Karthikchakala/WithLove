@@ -1,0 +1,74 @@
+.doors { position: fixed; inset: 0; z-index: 10; overflow: hidden; }
+.door {
+  position: absolute;
+  inset: 0 50% 0 0;
+  overflow: hidden;
+  background: radial-gradient(130% 60% at 100% 50%, color-mix(in oklab, var(--door), white 14%), var(--door));
+  box-shadow: inset -1px 0 color-mix(in oklab, var(--door), black 35%);
+  color: var(--accent);
+}
+.door + .door { inset: 0 0 0 50%; scale: -1 1; }
+/* Centred on the gap between the doors, so together they show the whole pattern. */
+.door svg {
+  --size: min(92vw, 62svh);
+  position: absolute;
+  top: calc(50% - var(--size) / 2);
+  right: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+}
+.door::after { content: ""; position: absolute; inset: 0.8rem 0 0.8rem 0.8rem; border: 1px solid; border-right: 0; opacity: 0.5; }
+.words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(2.75rem, env(safe-area-inset-top)) 2rem max(2.75rem, env(safe-area-inset-bottom));
+  color: #fff;
+  text-align: center;
+}
+.words h1 {
+  max-width: 34rem;
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.8rem, 1.3rem + 2.2vw, 3rem);
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.words button {
+  min-height: 3.25rem;
+  padding: 0.6rem 1.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #2b1420;
+  font-weight: 700;
+  cursor: pointer;
+}
+.words button:focus-visible { outline-color: #fff; }
+@media (hover: hover) {
+  .words button:hover { background: color-mix(in oklab, var(--accent), white 25%); }
+}
+@media (max-height: 30rem) {
+  .words { padding-block: 1.5rem; }
+  .words h1 { font-size: 1.6rem; }
+  .door svg { --size: 58svh; }
+}
+
+/* 1.7 seconds in all; the scene behind gets a moment to appear first. */
+.doors[data-opening="true"] {
+  pointer-events: none;
+  .words { animation: fade 0.35s ease-out forwards; }
+  .door { animation: part-left 1.25s 0.45s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+  .door + .door { animation-name: part-right; }
+}
+@keyframes fade { to { opacity: 0; } }
+@keyframes part-left { to { translate: -101% 0; } }
+@keyframes part-right { to { translate: 101% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .doors[data-opening="true"] .door { animation: fade 0.3s forwards; }
+}

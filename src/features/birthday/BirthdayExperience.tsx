@@ -165,7 +165,7 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
     ].join("\n");
 
   if (phase === "surprise" && template) {
-    return <World template={template} gift={card} song={song} quality={tier && tier !== "2d" ? QUALITY[tier] : null} onGiveUp={giveUp} />;
+    return <World template={template} gift={card} heading={`For you, ${card.name}`} song={song} quality={tier && tier !== "2d" ? QUALITY[tier] : null} onGiveUp={giveUp} />;
   }
 
   const canTap = phase === "candles" ? putOut : ignore;
