@@ -1,15 +1,8 @@
 import Link from "next/link";
 import type { CardSummary } from "@/features/events/data";
-import { kindInfo } from "@/features/events/schema";
+import { describeCard } from "@/features/events/describe";
 import { formatDate, fromNow } from "@/lib/dates";
 import { KindIcon, StatusBadge } from "./ui";
-
-/** "Birthday, turns 22" or "Diwali". */
-export function describeCard(card: CardSummary): string {
-  if (card.kind === "birthday") return card.turning ? `Birthday, turns ${card.turning}` : "Birthday";
-  if (card.kind === "anniversary") return card.turning ? `${card.title}, ${card.turning} years` : card.title;
-  return `${card.title} (${kindInfo(card.kind).one.toLowerCase()})`;
-}
 
 /** `showPerson` is off on a person's own profile, where the name would only repeat. */
 export function CardList({ cards, today, showPerson = true }: { cards: CardSummary[]; today: string; showPerson?: boolean }) {

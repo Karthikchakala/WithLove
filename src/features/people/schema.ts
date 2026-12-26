@@ -29,6 +29,8 @@ const instagram = z.preprocess(
 export const noteInput = z.strictObject({
   kind: z.enum(["memory", "joke", "trait", "avoid"]),
   body: text(2000),
+  /** Whether writing help may use it. "Never mention" notes are never shared, whatever this says. */
+  aiAllowed: z.boolean().default(true),
 });
 
 export const personInput = z

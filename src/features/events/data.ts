@@ -25,11 +25,11 @@ export type CardSummary = {
 const STATUS = `case when c.first_opened_at is not null then 'opened'
   when c.status = 'draft' then 'unfinished' else c.status::text end`;
 
-const SUMMARY = `
+export const SUMMARY = `
   c.id, c.event_id as "eventId", c.event_kind as kind, e.title, c.friend_id as "personId", f.name as "personName",
   c.occurs_on::text as "occursOn", ${STATUS} as status,
   case when e.kind in ('birthday', 'anniversary') and c.year > e.year then c.year - e.year end as turning`;
-const FROM = `from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
+export const FROM = `from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
 
 /** Next events first. Recent ones stay for three days if the link was never passed on. */
 export const comingUp = (db: Db, today: string, limit = 8) =>
@@ -329,6 +329,13 @@ export async function addMedia(db: Db, m: { path: string; width: number; height:
 export async function mediaPath(db: Db, id: string): Promise<string | null> {
   return (await db.query<{ path: string }>(`select storage_path as path from media where id = $1`, [id]))[0]?.path ?? null;
 }
+
+/** Where the full-size original is kept in Google Drive. */
+export const setOriginal = (db: Db, mediaId: string, fileId: string) =>
+  db.query(`update media set drive_file_id = $2 where id = $1`, [mediaId, fileId]);
+
+export const countOriginals = async (db: Db) =>
+  (await db.query<{ photos: number; originals: number }>(`select count(*)::int as photos, count(drive_file_id)::int as originals from media`))[0]!;
 
 /** Templates this person has already had on another birthday. */
 export async function usedTemplates(db: Db, personId: string, exceptCard: string | null = null): Promise<string[]> {

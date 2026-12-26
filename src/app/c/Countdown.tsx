@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { GiftBox } from "@/components/GiftBox";
 import styles from "./countdown.module.css";
 
 /** Shown when a link is opened before its date. */
@@ -21,6 +22,7 @@ export function Countdown({ name, opensAt }: { name: string; opensAt: number }) 
     return () => clearInterval(timer);
   }, [opensAt]);
 
+  const date = new Date(opensAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
   const seconds = Math.floor((left ?? 0) / 1000);
   const parts = [
     ["days", Math.floor(seconds / 86_400)],
@@ -30,8 +32,9 @@ export function Countdown({ name, opensAt }: { name: string; opensAt: number }) 
   ] as const;
   return (
     <main className={styles.page}>
+      <GiftBox excited />
       <h1>Not yet, {name}</h1>
-      <p>Something is waiting for you. It opens in</p>
+      <p>Something is waiting for you. It opens on {date}.</p>
       <dl className={styles.clock} style={{ visibility: left === null ? "hidden" : "visible" }}>
         {parts.map(([label, value]) => (
           <div key={label}>

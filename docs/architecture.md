@@ -11,7 +11,9 @@ The app reminds the owner; the owner forwards the link by hand. **It never conta
 3. Saving creates the person if new, the event, and one unfinished card per recipient. Its link shows "not found".
 4. The owner previews the page and marks it ready, which turns on `/c/[token]`. Until the date it shows a
    countdown to midnight, unless the lock is switched off for that event.
-5. Not built yet: reminder emails to the owner at 8 PM the day before and 8 AM on the day, with the link and contact details.
+5. Vercel calls `/api/reminders` at 8 PM the day before and 8 AM on the day. The owner gets one email with the links and
+   contact details (`src/features/reminders/`). Each reminder is claimed in the database first, so it is never sent twice.
+   A failed one is tried again. Cards already forwarded or opened are skipped.
 6. The owner forwards the link and marks it forwarded. The first tap on the page marks it opened.
 
 After a yearly event passes, opening the dashboard prepares next year's card as unfinished.
@@ -34,13 +36,31 @@ Try them at `/test/scene?title=Diwali&photos=5` (also `kind`, `partner`, `templa
 After the cake, a birthday can open into a full-screen 3D scene (`src/templates/`), with the message and photos below it.
 The dashboard offers only entries in `registry.ts` that have a `load`, for the categories listed in their `kinds`.
 Without a template, or on devices without 3D, the message and photos follow the cake directly.
+Scenes that write something use the friend's name, or the year for New Year.
+Each also needs a 320×400 picture at `public/scenes/<id>.webp` for the dashboard.
 To add one: build the scene from `kit.tsx`, `festive.tsx` and `features/stage/`, then give its registry entry a `load`, a `sky` and `doors`.
 Aim for at most 50 draws and 100k triangles. Try it at `/test/blow?template=<id>&quality=low|medium|high|2d`.
+
+### Writing help
+
+`src/features/drafts/` asks Gemini for three drafts; the owner picks one and edits it. Only a first name or nickname, the
+occasion and allowed notes are sent. "Never mention" notes, and notes with writing help switched off, never leave the database.
+
+### Original photos
+
+The browser sends the full-size file straight to the owner's Google Drive (`src/lib/drive.ts`), after making the smaller copy
+the site shows. The app can only reach files it created. Each reminder run also deletes site photos no event has used for a day;
+Drive copies are never touched.
+
+### Setup check
+
+`src/features/setup/checks.ts` tries every service. The Setup page and `npm run check-setup` both use it. See [setup.md](setup.md).
 
 ## Running it
 
 - `npm run dev` without `SUPABASE_URL` is local test mode: no login, with the database and photos in `.data/`.
-  Production builds never use it and refuse to open the dashboard until every setting in `.env.example` is filled.
+  Production builds never use it and refuse to open the dashboard until the settings under "Needed for the real site" in `.env.example` are filled.
+- `/test` pages are open on this computer, but only to the owner on the live site.
 - Tests use an in-memory Postgres. `TEST_DATABASE_URL` points the data tests at an empty real one instead.
 
 ## Rules

@@ -19,6 +19,9 @@
 .canvas, .canvas > * { position: absolute !important; inset: 0; }
 /* The scene fades out behind the heading, so the name always reads clearly. */
 .canvas { mask-image: linear-gradient(transparent 3.5rem, #000 9rem); }
+/* Only appears if the scene is slow to arrive. */
+.loading { position: absolute; top: 50%; margin: 0; font-weight: 600; animation: arrive 0.6s 0.7s backwards; }
+.scene[data-text="light"] .loading { color: #fff; }
 .scene header, .controls { position: relative; pointer-events: none; }
 .controls a, .controls button { pointer-events: auto; }
 .scene header { max-width: min(100%, 62rem); }

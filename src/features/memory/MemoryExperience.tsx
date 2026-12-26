@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { Gift } from "@/features/gift/content";
+import { Closing } from "@/features/gift/Closing";
 import { Arrow, Gallery } from "@/features/gift/Gallery";
 import { SongPlayer } from "@/features/gift/SongPlayer";
 import { useSong } from "@/features/gift/useSong";
@@ -129,6 +130,7 @@ export function MemoryExperience({ card, onBegin }: { card: MemoryCard; onBegin?
         </section>
       )}
       {turned && several && <Gallery id="photos" title="All the photos" photos={card.photos} />}
+      {turned && <Closing name={card.name} from={card.from} />}
     </main>
   );
 }

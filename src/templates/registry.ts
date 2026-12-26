@@ -7,7 +7,7 @@ import type { QualitySettings } from "@/features/stage/quality";
 export type SceneProps = {
   quality: QualitySettings;
   photos: readonly GiftPhoto[];
-  /** Something to spell out, such as the new year. */
+  /** Their name, or something else to spell out such as the new year. */
   spell?: string | null;
 };
 
@@ -26,7 +26,7 @@ export type Template = {
   sky?: { background: string; text: "light" | "dark" };
   /** Colours of the doors it opens behind: paint, then pattern. */
   doors?: readonly [paint: string, pattern: string];
-  /** Loads only this scene's code. Absent until the scene is built. */
+  /** Loads only this scene's code. */
   load?: () => Promise<{ default: ComponentType<SceneProps> }>;
 };
 
@@ -75,6 +75,10 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday"],
     photos: [3, 6],
     budget,
+    hint: "Tap to turn the page",
+    sky: { background: "linear-gradient(#ffd9a8, #ffe9c9 45%, #f9cfc0)", text: "dark" },
+    doors: ["#a4243f", "#ffd36b"],
+    load: () => import("./PopUpBook"),
   },
   {
     id: "snow-globe",
@@ -83,6 +87,10 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday"],
     photos: [1, 4],
     budget,
+    hint: "Swipe to shake it",
+    sky: { background: "linear-gradient(#8fb8f0, #c6c3f2 48%, #f6cfe0)", text: "dark" },
+    doors: ["#3d4f9f", "#ffffff"],
+    load: () => import("./SnowGlobe"),
   },
   {
     id: "neon-arcade",
@@ -91,6 +99,10 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday"],
     photos: [3, 9],
     budget,
+    hint: "Tap for the next level",
+    sky: { background: "linear-gradient(#0b0626, #24104f 55%, #4a1466 80%, #160a3a)", text: "light" },
+    doors: ["#1d0f4a", "#ff3d9a"],
+    load: () => import("./NeonArcade"),
   },
   {
     id: "tiny-planet",
@@ -99,6 +111,10 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday"],
     photos: [3, 8],
     budget,
+    hint: "Swipe to spin the planet",
+    sky: { background: "radial-gradient(110% 70% at 50% 70%, #3b57a8, #1c2660 60%, #0c1238)", text: "light" },
+    doors: ["#1b2a6b", "#8fd3ff"],
+    load: () => import("./TinyPlanet"),
   },
   {
     id: "record-room",
@@ -107,6 +123,10 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday", "anniversary"],
     photos: [2, 8],
     budget,
+    hint: "Swipe to look through them",
+    sky: { background: "linear-gradient(#3a1f2d, #7a3b34 55%, #b8643f)", text: "light" },
+    doors: ["#5a2a22", "#ffb45e"],
+    load: () => import("./RecordRoom"),
   },
   {
     id: "firework-harbour",
@@ -115,6 +135,10 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday", "festival", "other"],
     photos: [1, 6],
     budget,
+    hint: "Tap the sky for fireworks",
+    sky: { background: "linear-gradient(#080a2c, #1d1c58 45%, #4c3183 68%, #7a4a8f)", text: "light" },
+    doors: ["#15194f", "#ffd166"],
+    load: () => import("./FireworkHarbour"),
   },
   {
     id: "secret-garden",
@@ -123,6 +147,10 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday", "anniversary", "other"],
     photos: [2, 8],
     budget,
+    hint: "Tap the leaves to grow flowers",
+    sky: { background: "linear-gradient(#2f7a45, #27663b 45%, #1d4c2d)", text: "light" },
+    doors: ["#245c3a", "#ffc1d3"],
+    load: () => import("./SecretGarden"),
   },
   {
     id: "gift-box",

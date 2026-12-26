@@ -7,7 +7,7 @@ import { Empty, KindIcon, PageTitle, SectionTitle } from "@/components/ui";
 import { cardsForPerson, prepareNextYear } from "@/features/events/data";
 import { EVENT_KINDS } from "@/features/events/schema";
 import { getPerson, listNotes } from "@/features/people/data";
-import { ArchiveButton, ContactDetails, Notes } from "@/features/people/ProfileParts";
+import { ArchiveButton, ContactDetails, DeletePersonButton, Notes } from "@/features/people/ProfileParts";
 import { TIERS } from "@/features/people/schema";
 import { requireOwner } from "@/lib/auth";
 import { today } from "@/lib/dates";
@@ -39,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {person.archived && <>. Archived, so their events don't come up.</>}
       </p>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-10">
           {!person.archived && (
             <section>
@@ -76,6 +76,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <Notes personId={id} notes={notes} />
           </section>
           <ArchiveButton personId={id} archived={person.archived} />
+          {person.archived && <DeletePersonButton personId={id} name={person.name} />}
         </aside>
       </div>
     </>

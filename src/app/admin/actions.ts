@@ -5,13 +5,19 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createEvent, deleteEvent, getCard, setStatus, updateCard } from "@/features/events/data";
 import { cardEdit, eventInput } from "@/features/events/schema";
-import { addNote, addPerson, deleteNote, setArchived, updatePerson } from "@/features/people/data";
+import { chooseDraft, draftInput, draftRequest, saveDrafts } from "@/features/drafts/data";
+import { aiIsSetUp, writeDrafts } from "@/features/drafts/gemini";
+import type { Draft } from "@/features/drafts/options";
+import { addNote, addPerson, deleteNote, deletePerson, setArchived, shareNote, updatePerson } from "@/features/people/data";
 import { noteInput, personInput } from "@/features/people/schema";
+import { nextCard, runReminders, type ReminderRun } from "@/features/reminders/data";
+import { reminderEmail } from "@/features/reminders/email";
 import { authClient, requireOwner } from "@/lib/auth";
 import { LOCAL_TEST_MODE } from "@/lib/config";
 import { today } from "@/lib/dates";
 import { database } from "@/lib/db";
 import { errorsFrom, FormProblem, type FormErrors } from "@/lib/forms";
+import { emailOwner, mailIsSetUp } from "@/lib/mail";
 import { siteUrl } from "@/lib/site";
 
 type Saved<T> = { value: T } | { errors: FormErrors };
@@ -98,6 +104,73 @@ export async function setArchivedAction(personId: string, archived: boolean): Pr
   await requireOwner();
   await setArchived(await database(), id.parse(personId), z.boolean().parse(archived));
   refreshAll();
+}
+
+export async function shareNoteAction(personId: string, noteId: string, allowed: boolean): Promise<void> {
+  await requireOwner();
+  await shareNote(await database(), id.parse(personId), id.parse(noteId), z.boolean().parse(allowed));
+  refreshAll();
+}
+
+export async function deletePersonAction(personId: string): Promise<void> {
+  await requireOwner();
+  await deletePerson(await database(), id.parse(personId));
+  refreshAll();
+  redirect("/admin/people?archived=1");
+}
+
+export async function writeDraftsAction(input: unknown): Promise<{ drafts: Draft[] } | { error: string }> {
+  await requireOwner();
+  if (!aiIsSetUp()) return { error: "Writing help isn't set up yet." };
+  const written = await attempt(async () => {
+    const db = await database();
+    const wanted = draftInput.parse(input);
+    const request = await draftRequest(db, wanted);
+    return saveDrafts(db, wanted.cardId, wanted.tone, await writeDrafts(request));
+  });
+  return "errors" in written ? { error: Object.values(written.errors)[0]! } : { drafts: written.value };
+}
+
+export async function chooseDraftAction(draftId: string): Promise<void> {
+  await requireOwner();
+  await chooseDraft(await database(), id.parse(draftId));
+}
+
+const mailProblem = (error: unknown) => {
+  console.error(error);
+  return "Gmail didn't accept it. Look at Reminder emails in the list above.";
+};
+
+/** Sends the next event's reminder to the owner, whatever its date. */
+export async function sendTestEmailAction(): Promise<string> {
+  await requireOwner();
+  if (!mailIsSetUp()) return "Add GMAIL_APP_PASSWORD and ADMIN_EMAIL first.";
+  const card = await nextCard(await database(), today());
+  if (!card) return "Add an event with a date first, then try again.";
+  try {
+    const mail = reminderEmail([card], 1, await siteUrl());
+    await emailOwner({ ...mail, subject: `Test. ${mail.subject}` });
+    return "Sent. Check your inbox.";
+  } catch (error) {
+    return mailProblem(error);
+  }
+}
+
+/** The same work the schedule does, for testing before the site is live. */
+export async function runRemindersAction(): Promise<string> {
+  await requireOwner();
+  if (!mailIsSetUp()) return "Add GMAIL_APP_PASSWORD and ADMIN_EMAIL first.";
+  let run: ReminderRun;
+  try {
+    run = await runReminders(await database(), await siteUrl(), emailOwner);
+  } catch (error) {
+    console.error(error);
+    return "That didn't run. Check the database in the list above.";
+  }
+  refreshAll();
+  if (run.error) return mailProblem(run.error);
+  if (run.sent > 0) return `Sent one email covering ${run.sent} ${run.sent === 1 ? "event" : "events"}.`;
+  return run.due > 0 ? "Everything due now was already sent." : "Nothing is due right now.";
 }
 
 /* Signing in and out are the only actions open to everyone. */

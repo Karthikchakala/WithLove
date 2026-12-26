@@ -12,3 +12,6 @@ export function required(name: string): string {
   if (!value) throw new Error(`Missing setting: ${name}. See .env.example.`);
   return value;
 }
+
+/** A setting that may be left empty, which turns its feature off. */
+export const setting = (name: string): string | null => process.env[name]?.trim() || null;

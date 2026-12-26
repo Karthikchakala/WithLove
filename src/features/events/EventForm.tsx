@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import { saveEventAction } from "@/app/admin/actions";
 import { Check, DateField, Field, FormMessage, Group, NO_DATE, readDate } from "@/components/fields";
 import { NEW_PERSON, type PersonDraft } from "@/features/people/PersonForm";
+import { nextOccurrence } from "@/lib/dates";
 import type { FormErrors } from "@/lib/forms";
-import { NEW_PAGE, PageFields, readPage } from "./PageFields";
+import { NEW_PAGE, PageFields, readPage, type Services } from "./PageFields";
 import { FESTIVALS, findFestival, nextFestivalDate, OCCASIONS } from "./festivals";
 import { PeoplePicker } from "./PeoplePicker";
 import { isForOnePerson, kindInfo, type EventKind } from "./schema";
@@ -16,6 +17,7 @@ type Props = {
   people: { id: string; name: string; tier: number }[];
   startWith?: string;
   templates: TemplateChoice[];
+  services: Services;
   today: string;
 };
 
@@ -31,7 +33,7 @@ export const DATE_TEXT: Record<EventKind, { legend: string; hint?: string; year?
   other: { legend: "Date" },
 };
 
-export function EventForm({ kind, people, startWith, templates, today }: Props) {
+export function EventForm({ kind, people, startWith, templates, services, today }: Props) {
   const [personIds, setPersonIds] = useState<string[]>(startWith ? [startWith] : []);
   const [newPerson, setNewPerson] = useState<PersonDraft | null>(people.length === 0 ? NEW_PERSON : null);
   const [title, setTitle] = useState("");
@@ -85,13 +87,25 @@ export function EventForm({ kind, people, startWith, templates, today }: Props) 
       {kind === "memory" && <DateField legend="When it happened (optional)" name="happenedOn" value={happenedOn} onChange={setHappenedOn} errors={errors} />}
       <DateField legend={dateText.legend} name="date" value={date} onChange={setDate} errors={errors} hint={dateText.hint} yearLabel={dateText.year} />
       {kind === "other" && <Check label="Repeats every year" checked={yearly} onChange={setYearly} />}
-      <PageFields kind={kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} />
+      <PageFields kind={kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} services={services}
+        subject={{
+          title: hasTitle ? title : null, partnerName, cardId: null, turning: yearsReached(kind, date, today),
+          personId: newPerson || personIds.length > 1 ? null : (personIds[0] ?? null), newName: personIds.length === 0 ? (newPerson?.name ?? null) : null,
+        }} />
       <FormMessage errors={errors} />
       <button className="btn-primary" disabled={saving || uploading}>
         {uploading ? "Waiting for photos…" : saving ? "Saving…" : `Save ${kindInfo(kind).one.toLowerCase()}`}
       </button>
     </form>
   );
+}
+
+/** The age or anniversary the next occurrence brings, if the form has enough to tell. */
+function yearsReached(kind: EventKind, date: typeof NO_DATE, today: string): number | null {
+  const [day, month, year] = [date.day, date.month, date.year].map(Number);
+  if ((kind !== "birthday" && kind !== "anniversary") || !day || !month || !year || year < 1900) return null;
+  const years = Number(nextOccurrence(month, day, today).slice(0, 4)) - year;
+  return years >= 1 && years <= 150 ? years : null;
 }
 
 /** One tap fills in the title. Typing something else always works too. */

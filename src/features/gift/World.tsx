@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { QualitySettings } from "@/features/stage/quality";
 import type { Template } from "@/templates/registry";
 import type { Gift } from "./content";
+import { Closing } from "./Closing";
 import { Gallery } from "./Gallery";
 import { SongPlayer } from "./SongPlayer";
 import type { useSong } from "./useSong";
@@ -17,7 +18,7 @@ type Props = {
   gift: Gift;
   heading: string;
   notes?: { text: string; lang?: string }[];
-  /** Something for the scene to spell out. */
+  /** Something for the scene to spell out instead of their name. */
   spell?: string | null;
   song: ReturnType<typeof useSong>;
   /** Null when this device can't run 3D. Everything else still shows. */
@@ -29,6 +30,7 @@ type Props = {
 export function World({ template, gift, heading: words, notes = [], spell = null, song, quality, onGiveUp }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [settled, setSettled] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -44,9 +46,10 @@ export function World({ template, gift, heading: words, notes = [], spell = null
       <section className={styles.scene} data-text={template.sky?.text} data-flat={!quality} style={{ background: template.sky?.background }}>
         {quality && (
           <div className={styles.canvas}>
-            <Gift3D templateId={template.id} photos={gift.photos} spell={spell} quality={quality} measure={settled} onGiveUp={onGiveUp} />
+            <Gift3D templateId={template.id} photos={gift.photos} spell={spell ?? gift.name} quality={quality} measure={settled} onGiveUp={onGiveUp} onReady={() => setReady(true)} />
           </div>
         )}
+        {quality && !ready && <p className={styles.loading} role="status">Setting up your surprise</p>}
         <header>
           <h1 ref={heading} tabIndex={-1}>{words}</h1>
           {notes.map((note) => <p key={note.text} lang={note.lang}>{note.text}</p>)}
@@ -69,6 +72,7 @@ export function World({ template, gift, heading: words, notes = [], spell = null
         </section>
       )}
       {gift.photos.length > 0 && <Gallery id="photos" photos={gift.photos} />}
+      <Closing name={gift.name} from={gift.from} />
     </main>
   );
 }

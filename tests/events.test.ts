@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ordinal, sceneFor, toSceneCard, type SceneRow } from "@/features/celebration/card";
 import { FESTIVALS, findFestival, nextFestivalDate } from "@/features/events/festivals";
@@ -58,18 +59,21 @@ describe("event forms", () => {
 describe("templates", () => {
   it("have unique ids, and every finished one can be shown", async () => {
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
+    expect(TEMPLATES.filter((t) => !t.load)).toEqual([]);
     const finished = TEMPLATES.filter((t) => t.load);
     const scenes = await Promise.all(finished.map((t) => t.load!()));
     finished.forEach((t, i) => {
       expect(t.sky, t.id).toBeDefined();
       expect(t.doors, t.id).toBeDefined();
       expect(typeof scenes[i]!.default, t.id).toBe("function");
+      expect(existsSync(`public/scenes/${t.id}.webp`), `${t.id} picture`).toBe(true);
     });
   }, 30_000);
   it("offer a birthday only finished ones this friend hasn't had", () => {
     const offered = (used: string[]) => availableTemplates("birthday", used).map((t) => t.id);
-    expect(offered([])).toEqual(["balloon-sky", "carousel", "lantern-lake", "gift-box"]);
-    expect(offered(["carousel"])).toEqual(["balloon-sky", "lantern-lake", "gift-box"]);
+    const all = ["balloon-sky", "carousel", "lantern-lake", "pop-up-book", "snow-globe", "neon-arcade", "tiny-planet", "record-room", "firework-harbour", "secret-garden", "gift-box"];
+    expect(offered([])).toEqual(all);
+    expect(offered(["carousel", "tiny-planet"])).toEqual(all.filter((id) => id !== "carousel" && id !== "tiny-planet"));
   });
   it("offer every kind of page except letters at least one", () => {
     for (const { id: kind } of EVENT_KINDS) expect(availableTemplates(kind, []).length > 0, kind).toBe(kind !== "letter");

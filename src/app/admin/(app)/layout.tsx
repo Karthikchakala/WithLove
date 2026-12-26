@@ -14,21 +14,33 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       {LOCAL_TEST_MODE && (
-        <p className="bg-ink px-4 py-2 text-center text-white">Local test mode: no login, and data stays on this computer.</p>
+        <p className="bg-ink px-4 py-2 text-center text-white">Local test mode. Data stays on this computer.</p>
       )}
-      <header className="border-b border-line bg-white">
+      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
         <nav className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-2 sm:px-6">
+          <Link href="/admin" aria-label="Occasions" className="mr-1 flex min-h-11 items-center gap-2 sm:mr-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.svg" alt="" width={34} height={34} />
+            <span className="hidden font-title text-xl sm:inline">Occasions</span>
+          </Link>
           <NavLink href="/admin" exact>Home</NavLink>
           <NavLink href="/admin/people">People</NavLink>
-          <Link href="/admin/people/new" className="btn-text ml-auto px-2">Add person</Link>
-          {!LOCAL_TEST_MODE && (
-            <form action={signOutAction}>
-              <button className="min-h-11 px-2 text-muted hover:text-ink">Sign out</button>
-            </form>
-          )}
+          <NavLink href="/admin/setup">Setup</NavLink>
+          <Link href="/admin/people/new" aria-label="Add person" className="btn-primary ml-auto size-11 px-0 sm:w-auto sm:px-5">
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+            <span className="hidden sm:inline">Add person</span>
+          </Link>
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-20 sm:px-6 sm:pt-10">{children}</main>
+      <main className="page-body mx-auto min-h-[calc(100svh-9rem)] max-w-5xl px-4 pt-6 pb-20 sm:px-6 sm:pt-10">{children}</main>
+      <footer className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-4 border-t border-line px-4 py-2 text-muted sm:px-6">
+        <span>Only you can see this dashboard.</span>
+        {!LOCAL_TEST_MODE && (
+          <form action={signOutAction}>
+            <button className="min-h-11 font-semibold hover:text-ink hover:underline">Sign out</button>
+          </form>
+        )}
+      </footer>
     </>
   );
 }

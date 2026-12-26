@@ -12,6 +12,7 @@
 }
 
 @layer base {
+  html { scroll-padding-top: 5rem; }
   body { background: var(--color-paper); }
   button:not(:disabled), summary { cursor: pointer; }
 }
@@ -27,5 +28,18 @@
   .input {
     @apply block w-full min-w-0 rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-berry focus:outline-2 focus:outline-berry/30 aria-invalid:border-red-600;
   }
+  /* New parts of a form or page ease in rather than snapping. */
+  .reveal { animation: reveal 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .page-body > * { animation: reveal 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .page-body > :nth-child(2) { animation-delay: 0.05s; }
+  .page-body > :nth-child(n + 3) { animation-delay: 0.1s; }
+  .loading-page { animation: waiting 1.4s 0.15s ease-in-out infinite alternate both; }
+  .lift { @apply transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-berry hover:shadow-[0_8px_24px_-12px_rgb(52_32_63/0.35)]; }
   .panel { @apply rounded-2xl border border-line bg-white; }
+}
+
+@keyframes reveal { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes waiting { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
 }

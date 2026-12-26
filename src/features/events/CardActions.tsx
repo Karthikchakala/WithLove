@@ -5,6 +5,7 @@ import { deleteEventAction, setStatusAction } from "@/app/admin/actions";
 import { CopyButton } from "@/components/CopyButton";
 import type { Person } from "@/features/people/data";
 import type { CardStatus } from "./data";
+import { contactLinks } from "./describe";
 
 type Props = { cardId: string; status: CardStatus; link: string; person: Person; lockedUntil: string | null };
 
@@ -29,12 +30,7 @@ export function CardActions({ cardId, status, link, person, lockedUntil }: Props
     );
   }
 
-  const text = encodeURIComponent(link);
-  const apps = [
-    person.phone && { name: "WhatsApp", href: `https://wa.me/${person.phone.slice(1)}?text=${text}` },
-    person.instagram && { name: "Instagram", href: `https://ig.me/m/${person.instagram}` },
-    person.email && { name: "Email", href: `mailto:${person.email}?body=${text}` },
-  ].filter((app) => app !== null && app !== "");
+  const apps = contactLinks(person, link);
   return (
     <div className="space-y-3">
       <p className="panel px-4 py-3 break-all">{link}</p>

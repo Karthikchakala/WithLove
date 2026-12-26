@@ -6,7 +6,9 @@ import { cardsOfKind } from "@/features/events/data";
 import { EventForm } from "@/features/events/EventForm";
 import { isEventKind, kindInfo } from "@/features/events/schema";
 import { listPeople } from "@/features/people/data";
+import { aiIsSetUp } from "@/features/drafts/gemini";
 import { requireOwner } from "@/lib/auth";
+import { driveIsSetUp } from "@/lib/drive";
 import { today } from "@/lib/dates";
 import { database } from "@/lib/db";
 import { availableTemplates } from "@/templates/registry";
@@ -40,6 +42,7 @@ export default async function Page({ params, searchParams }: Props) {
           people={people.filter((p) => !withBirthday.has(p.id)).map(({ id, name, tier }) => ({ id, name, tier }))}
           startWith={people.some((p) => p.id === person) ? person : undefined}
           templates={availableTemplates(kind, [])}
+          services={{ ai: aiIsSetUp(), drive: driveIsSetUp() }}
           today={today()}
         />
       </div>

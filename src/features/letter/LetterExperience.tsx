@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Gift } from "@/features/gift/content";
+import { Closing } from "@/features/gift/Closing";
 import { Gallery } from "@/features/gift/Gallery";
 import { SongPlayer } from "@/features/gift/SongPlayer";
 import { useSong } from "@/features/gift/useSong";
@@ -72,6 +73,7 @@ export function LetterExperience({ card, onBegin }: { card: LetterCard; onBegin?
         {card.from && <p className={styles.signature}>{card.from}</p>}
       </article>
       {card.photos.length > 0 && <Gallery id="photos" photos={card.photos} />}
+      <Closing name={card.name} from={card.from} />
     </main>
   );
 }

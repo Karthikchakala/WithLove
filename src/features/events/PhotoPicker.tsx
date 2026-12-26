@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { keepOriginal } from "./keepOriginal";
 import { shrinkPhoto } from "./shrinkPhoto";
 
 type Upload = { key: string; preview: string; state: "uploading" | "failed"; file: File };
 const LIMIT = 30;
 
 /** Photos are shrunk on this device first, which also strips the location saved inside them. */
-export function PhotoPicker({ value, onChange, onBusy }: { value: string[]; onChange: (update: (ids: string[]) => string[]) => void; onBusy: (busy: boolean) => void }) {
+export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value: string[]; keepOriginals: boolean; onChange: (update: (ids: string[]) => string[]) => void; onBusy: (busy: boolean) => void }) {
   const [uploads, setUploads] = useState<Upload[]>([]);
+  const [originals, setOriginals] = useState({ waiting: 0, failed: 0 });
   const [notice, setNotice] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const busy = uploads.some((u) => u.state === "uploading");
@@ -34,6 +36,16 @@ export function PhotoPicker({ value, onChange, onBusy }: { value: string[]; onCh
     }
   };
 
+  /** In the background, one after another, so the page can be saved without waiting. */
+  const queue = useRef(Promise.resolve());
+  const keep = (mediaId: string, file: File) => {
+    setOriginals((o) => ({ ...o, waiting: o.waiting + 1 }));
+    queue.current = queue.current.then(async () => {
+      const kept = await keepOriginal(mediaId, file);
+      setOriginals((o) => ({ waiting: o.waiting - 1, failed: o.failed + (kept ? 0 : 1) }));
+    });
+  };
+
   const add = async (files: File[]) => {
     const room = LIMIT - value.length - uploads.length;
     setNotice(files.length > room ? `Only ${LIMIT} photos fit on one page, so some were left out.` : null);
@@ -53,6 +65,7 @@ export function PhotoPicker({ value, onChange, onBusy }: { value: string[]; onCh
           if (!id) continue;
           onChange((ids) => [...ids, id]);
           remove(added[placed]!.key);
+          if (keepOriginals) keep(id, added[placed]!.file);
         }
       }
     };
@@ -64,7 +77,7 @@ export function PhotoPicker({ value, onChange, onBusy }: { value: string[]; onCh
     <>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {value.map((id, i) => (
-          <li key={id} className={tile}>
+          <li key={id} className={`${tile} reveal`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/admin/api/photos/${id}`} alt={`Photo ${i + 1}`} loading="lazy" className="size-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 flex justify-between bg-ink/75 text-white">
@@ -97,6 +110,8 @@ export function PhotoPicker({ value, onChange, onBusy }: { value: string[]; onCh
         )}
       </ul>
       {notice && <p role="status" className="mt-2 text-muted">{notice}</p>}
+      {originals.waiting > 0 && <p role="status" className="mt-2 text-muted">Saving {originals.waiting} full-size {originals.waiting === 1 ? "photo" : "photos"} to your Google Drive. Keep this page open.</p>}
+      {originals.failed > 0 && <p role="status" className="mt-2 text-muted">{originals.failed} full-size {originals.failed === 1 ? "photo" : "photos"} couldn't be saved to Google Drive. The page itself isn't affected.</p>}
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => {
         const files = [...(e.target.files ?? [])];
         e.target.value = "";

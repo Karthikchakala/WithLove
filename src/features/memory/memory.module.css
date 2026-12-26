@@ -1,4 +1,5 @@
 .page {
+  --closing: #ffcb62;
   --teal: #1c484e;
   --marigold: #f4b942;
   min-height: 100svh;

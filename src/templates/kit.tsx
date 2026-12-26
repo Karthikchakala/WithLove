@@ -254,3 +254,31 @@ export function Glow({ material, size: [width, height], strength, z = 0 }: { mat
 export function useDispose(things: Record<string, { dispose: () => void }>) {
   useEffect(() => () => Object.values(things).forEach((t) => t.dispose()), [things]);
 }
+
+/** One of the site's own fonts, for drawing words onto a texture. */
+export const siteFont = (name: "display" | "script" | "body") =>
+  `${getComputedStyle(document.documentElement).getPropertyValue(`--font-${name}`).trim() || "Georgia"}, "Segoe UI", sans-serif`;
+
+/** A see-through picture drawn in code. `draw` must be stable, so wrap it in useCallback. */
+export function useDrawing(width: number, height: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) {
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    draw(canvas.getContext("2d")!, width, height);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
+  }, [width, height, draw]);
+  useEffect(() => () => map.dispose(), [map]);
+  return map;
+}
+
+/** Sets the font to the biggest size at which the words fit. */
+export function fitText(c: CanvasRenderingContext2D, words: string, font: string, maxWidth: number, maxSize: number) {
+  c.font = `${maxSize}px ${font}`;
+  const size = Math.min(maxSize, (maxSize * maxWidth) / Math.max(1, c.measureText(words).width));
+  c.font = `${size}px ${font}`;
+  return size;
+}

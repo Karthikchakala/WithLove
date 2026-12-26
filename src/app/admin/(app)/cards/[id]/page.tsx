@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { describeCard } from "@/components/CardList";
 import { KindIcon, PageTitle, SectionTitle, StatusBadge } from "@/components/ui";
 import { CardActions, DeleteEventButton } from "@/features/events/CardActions";
 import { CardEditForm } from "@/features/events/CardEditForm";
 import { getCard, usedTemplates } from "@/features/events/data";
+import { describeCard } from "@/features/events/describe";
 import { getPerson } from "@/features/people/data";
 import { ContactDetails } from "@/features/people/ProfileParts";
+import { aiIsSetUp } from "@/features/drafts/gemini";
 import { requireOwner } from "@/lib/auth";
+import { driveIsSetUp } from "@/lib/drive";
 import { formatDate, fromNow, today } from "@/lib/dates";
 import { database } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
@@ -73,6 +75,7 @@ export default async function Page({ params, searchParams }: Props) {
             key={card.id}
             card={card}
             templates={availableTemplates(card.kind, used)}
+            services={{ ai: aiIsSetUp(), drive: driveIsSetUp() }}
           />
         </section>
       </div>

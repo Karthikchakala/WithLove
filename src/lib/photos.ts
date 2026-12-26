@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { LOCAL_TEST_MODE, required } from "./config";
@@ -31,6 +31,15 @@ export async function savePhoto(bytes: Uint8Array, type: "webp" | "jpeg"): Promi
     if (error) throw new Error(`Photo upload failed: ${error.message}`);
   }
   return path;
+}
+
+export async function deletePhotos(paths: string[]): Promise<void> {
+  if (LOCAL_TEST_MODE) {
+    await Promise.all(paths.map((path) => rm(join(LOCAL_FOLDER, path), { force: true })));
+    return;
+  }
+  const { error } = await bucket().remove(paths);
+  if (error) throw new Error(`Photo removal failed: ${error.message}`);
 }
 
 /** A temporary link, or the file itself in local test mode. */

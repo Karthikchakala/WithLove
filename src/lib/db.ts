@@ -24,7 +24,10 @@ async function open(): Promise<Db> {
     return (await import("./db-local")).openLocalDatabase();
   }
   const { Pool } = await import("pg");
-  const pool = new Pool({ connectionString: required("DATABASE_URL"), max: 3, idleTimeoutMillis: 10_000 });
+  const address = required("DATABASE_URL");
+  // Encrypted unless it stays on this computer. Supabase signs its own certificate, so who signed it isn't checked.
+  const ssl = /@(localhost|127\.0\.0\.1)[:/]/.test(address) ? false : { rejectUnauthorized: false };
+  const pool = new Pool({ connectionString: address, ssl, max: 3, idleTimeoutMillis: 10_000 });
   // Without a listener, a dropped idle connection would crash the server.
   pool.on("error", (error) => console.error("Database connection dropped:", error.message));
 

@@ -6,10 +6,10 @@ import { DateField, Field, FormMessage, NO_DATE, readDate } from "@/components/f
 import type { FormErrors } from "@/lib/forms";
 import type { CardDetail } from "./data";
 import { DATE_TEXT } from "./EventForm";
-import { PageFields, readPage, type PageDraft } from "./PageFields";
+import { PageFields, readPage, type PageDraft, type Services } from "./PageFields";
 import type { TemplateChoice } from "@/templates/registry";
 
-export function CardEditForm({ card, templates }: { card: CardDetail; templates: TemplateChoice[] }) {
+export function CardEditForm({ card, templates, services }: { card: CardDetail; templates: TemplateChoice[]; services: Services }) {
   const [title, setTitle] = useState(card.title);
   const [partnerName, setPartnerName] = useState(card.partnerName ?? "");
   const [date, setDate] = useState(
@@ -59,7 +59,8 @@ export function CardEditForm({ card, templates }: { card: CardDetail; templates:
       )}
       {card.kind === "memory" && <DateField legend="When it happened (optional)" name="happenedOn" value={happenedOn} onChange={setHappenedOn} errors={errors} />}
       <DateField legend={dateText.legend} name="date" value={date} onChange={setDate} errors={errors} hint={dateText.hint} yearLabel={dateText.year} />
-      <PageFields kind={card.kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} />
+      <PageFields kind={card.kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} services={services}
+        subject={{ title, partnerName, cardId: card.id, personId: card.personId, newName: null, turning: card.turning }} />
       {card.sharedWith > 1 && (
         <p className="text-muted">This event is for {card.sharedWith} people. Title, dates and reminders change for everyone; the message, photos and song change only here.</p>
       )}
