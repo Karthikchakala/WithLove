@@ -1,0 +1,19 @@
+import { BirthdayExperience } from "@/features/birthday/BirthdayExperience";
+import { LetterExperience } from "@/features/letter/LetterExperience";
+import type { GiftCard } from "./load";
+
+type Props = {
+  card: GiftCard;
+  /** Runs on the first tap. Left out of previews, so they don't count as opened. */
+  onBegin?: () => Promise<void>;
+};
+
+/** The page for whichever category this is. */
+export function GiftPage({ card, onBegin }: Props) {
+  switch (card.kind) {
+    case "birthday":
+      return <BirthdayExperience card={card} onBegin={onBegin} />;
+    case "letter":
+      return <LetterExperience card={card} onBegin={onBegin} />;
+  }
+}

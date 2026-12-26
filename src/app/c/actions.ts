@@ -1,6 +1,6 @@
 "use server";
 
-import { recordOpened } from "@/features/birthday/load";
+import { recordOpened } from "@/features/gift/load";
 import { database } from "@/lib/db";
 
 /** Called on the first tap, not on page load, because chat apps load links to draw previews. */

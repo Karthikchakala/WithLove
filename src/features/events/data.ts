@@ -232,6 +232,8 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
     const { date } = edit;
     if (!date && card.kind !== "letter" && card.kind !== "memory") throw new FormProblem("date.day", "Add the date");
     if (date && !card.repeatsYearly && date.year === null) throw new FormProblem("date.year", "Add the year");
+    if (card.kind === "letter" && !edit.message) throw new FormProblem("message", "Write the letter");
+    if (card.kind === "memory" && edit.photoIds.length === 0) throw new FormProblem("photoIds", "Add at least one photo");
 
     const moved = date?.month !== (card.month ?? undefined) || date?.day !== (card.day ?? undefined)
       || (!card.repeatsYearly && (date?.year ?? null) !== card.startYear);

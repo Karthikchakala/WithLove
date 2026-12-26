@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { BirthdayExperience } from "@/features/birthday/BirthdayExperience";
-import { loadPreview } from "@/features/birthday/load";
+import { GiftPage } from "@/features/gift/GiftPage";
+import { loadPreview } from "@/features/gift/load";
 import { requireOwner } from "@/lib/auth";
 import { database } from "@/lib/db";
 
@@ -14,5 +14,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const card = z.uuid().safeParse(id).success ? await loadPreview(await database(), id) : null;
   if (!card) notFound();
-  return <BirthdayExperience card={card} />;
+  return <GiftPage card={card} />;
 }

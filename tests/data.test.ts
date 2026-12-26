@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadPreview, loadPublicCard, publicPhotoPath, recordOpened } from "@/features/birthday/load";
+import { loadPreview, loadPublicCard, publicPhotoPath, recordOpened } from "@/features/gift/load";
 import * as events from "@/features/events/data";
 import { cardEdit, eventInput } from "@/features/events/schema";
 import { addPerson, listPeople, setArchived } from "@/features/people/data";
@@ -87,6 +87,10 @@ describe("editing", () => {
       photoIds: reversed, occursOn: "2027-06-02", turning: 29, remindDaysBefore: [0], content: { message: "New" },
     });
   });
+  it("won't let an edit empty a letter", async () => {
+    const [id] = await create({ kind: "letter", personIds: [await person("Blank")], title: "L", message: "Hi" });
+    await expect(events.updateCard(db, id!, editOf((await events.getCard(db, id!))!, { message: "" }), TODAY)).rejects.toEqual(problem("message"));
+  });
   it("lets a dated letter lose its date, but not a birthday", async () => {
     const p = await person("Dates");
     const [letter] = await create({ kind: "letter", personIds: [p], title: "L", message: "Hi", date: { month: 2, day: 1, year: 2027 } });
@@ -138,8 +142,28 @@ describe("links", () => {
     });
     expect((await loadPreview(db, id!))!.photos[0]!.src).toBe(`/admin/api/photos/${second}`);
   });
+  it("open a letter any time if it has no date, and keep a dated one shut", async () => {
+    const p = await person("Reader");
+    const [id] = await create({ kind: "letter", personIds: [p], title: "For you", message: "Line one\n\nLine two", from: "Me" });
+    const { token } = (await events.getCard(db, id!))!;
+    expect(await loadPublicCard(db, token)).toBeNull();
+    await events.setStatus(db, id!, "ready");
+    expect(await loadPublicCard(db, token)).toEqual({
+      state: "open",
+      card: { kind: "letter", name: "Reader", title: "For you", message: "Line one\n\nLine two", from: "Me", photos: [], track: null },
+    });
+    await recordOpened(db, token);
+    expect((await events.getCard(db, id!))!.status).toBe("opened");
+
+    const [dated] = await create({ kind: "letter", personIds: [p], title: "Secret title", message: "Hi", date: { month: 1, day: 10, year: 2027 } });
+    await events.setStatus(db, dated!, "ready");
+    const link = (await events.getCard(db, dated!))!.token;
+    // The countdown must not give the letter away.
+    expect(await loadPublicCard(db, link, indiaNoon("2027-01-09"))).toEqual({ state: "locked", name: "Reader", opensOn: "2027-01-10" });
+    expect(await loadPublicCard(db, link, indiaNoon("2027-01-10"))).toMatchObject({ state: "open" });
+  });
   it("can't be marked ready while that kind of page doesn't exist", async () => {
-    const [id] = await create({ kind: "letter", personIds: [await person("Dead")], title: "L", message: "Hi" });
+    const [id] = await create({ kind: "festival", personIds: [await person("Dead")], title: "Holi", date: { month: 3, day: 22, year: 2027 } });
     await expect(events.setStatus(db, id!, "ready")).rejects.toEqual(problem("form"));
   });
 });

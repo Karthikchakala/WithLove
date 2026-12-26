@@ -20,7 +20,7 @@ export const isEventKind = (value: string): value is EventKind => EVENT_KINDS.so
 /** Categories whose public page exists. Only these can be marked ready, so no one is sent a dead link. */
 export const PAGE_BUILT: Record<EventKind, boolean> = {
   birthday: true,
-  letter: false,
+  letter: true,
   memory: false,
   festival: false,
   anniversary: false,

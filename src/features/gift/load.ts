@@ -1,29 +1,40 @@
 import { z } from "zod";
+import { toBirthdayCard, type BirthdayCard, type BirthdayCardRow } from "@/features/birthday/card";
+import type { EventKind } from "@/features/events/schema";
+import type { LetterCard } from "@/features/letter/LetterExperience";
 import { today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
-import { toBirthdayCard, type BirthdayCard, type BirthdayCardRow } from "./card";
+import { readGift } from "./content";
 
 const ROW = `
-  select c.year, c.content, c.track, c.occurs_on::text as "occursOn", e.locked_until_date as locked,
+  select c.event_kind as kind, e.title, c.year, c.content, c.track, c.occurs_on::text as "occursOn", e.locked_until_date as locked,
     json_build_object('name', f.name, 'nickname', f.nickname) as friend,
     json_build_object('month', e.month, 'day', e.day, 'year', e.year) as event,
     (select coalesce(json_agg(json_build_object('id', m.id, 'width', m.width, 'height', m.height) order by cm.position), '[]')
      from card_media cm join media m on m.id = cm.media_id where cm.card_id = c.id) as photos
-  from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id
-  where c.event_kind = 'birthday'`;
-type Row = BirthdayCardRow & { occursOn: string; locked: boolean };
+  from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
+type Row = BirthdayCardRow & { kind: EventKind; title: string; occursOn: string | null; locked: boolean };
 
-export type PublicCard = { state: "open"; card: BirthdayCard } | { state: "locked"; name: string; opensOn: string };
+export type GiftCard = ({ kind: "birthday" } & BirthdayCard) | ({ kind: "letter" } & LetterCard);
+
+/** Null for categories whose page isn't built yet. */
+function toCard(row: Row, photoBase: string): GiftCard | null {
+  if (row.kind === "birthday") return { kind: "birthday", ...toBirthdayCard(row, photoBase) };
+  if (row.kind === "letter") return { kind: "letter", ...readGift(row, photoBase), title: row.title };
+  return null;
+}
+
+export type PublicCard = { state: "open"; card: GiftCard } | { state: "locked"; name: string; opensOn: string };
 
 const isToken = (token: string) => /^[\w-]{22,64}$/.test(token);
 
 /** What someone with the link may see. Unfinished and switched-off pages look like they don't exist. */
 export async function loadPublicCard(db: Db, token: string, now = new Date()): Promise<PublicCard | null> {
   if (!isToken(token)) return null;
-  const [row] = await db.query<Row>(`${ROW} and c.token = $1 and c.status in ('ready', 'forwarded') and c.revoked_at is null`, [token]);
-  if (!row) return null;
-  const card = toBirthdayCard(row, `/c/${token}/photos`);
-  return row.locked && row.occursOn > today(now)
+  const [row] = await db.query<Row>(`${ROW} where c.token = $1 and c.status in ('ready', 'forwarded') and c.revoked_at is null`, [token]);
+  const card = row && toCard(row, `/c/${token}/photos`);
+  if (!card) return null;
+  return row.locked && row.occursOn && row.occursOn > today(now)
     ? { state: "locked", name: card.name, opensOn: row.occursOn }
     : { state: "open", card };
 }
@@ -40,9 +51,9 @@ export async function publicPhotoPath(db: Db, token: string, photoId: string, no
 }
 
 /** The owner's preview works at any stage. */
-export async function loadPreview(db: Db, id: string): Promise<BirthdayCard | null> {
-  const [row] = await db.query<Row>(`${ROW} and c.id = $1`, [id]);
-  return row ? toBirthdayCard(row, "/admin/api/photos") : null;
+export async function loadPreview(db: Db, id: string): Promise<GiftCard | null> {
+  const [row] = await db.query<Row>(`${ROW} where c.id = $1`, [id]);
+  return row ? toCard(row, "/admin/api/photos") : null;
 }
 
 /** Remembers the first time only. Pages that aren't open yet can't be marked. */

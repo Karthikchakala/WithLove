@@ -1,4 +1,4 @@
-import { publicPhotoPath } from "@/features/birthday/load";
+import { publicPhotoPath } from "@/features/gift/load";
 import { database } from "@/lib/db";
 import { photoResponse } from "@/lib/photos";
 
