@@ -4,7 +4,7 @@ import { dateIn, nextOccurrence } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { FormProblem } from "@/lib/forms";
 import { TEMPLATES } from "@/templates/registry";
-import type { CardEdit, EventInput, EventKind, Track } from "./schema";
+import type { BirthdaySteps, CardEdit, EventInput, EventKind, Track } from "./schema";
 
 export type CardStatus = "unfinished" | "ready" | "forwarded" | "opened";
 
@@ -78,7 +78,7 @@ export type CardDetail = CardSummary & {
   partnerName: string | null;
   remindDaysBefore: (0 | 1)[];
   lockedUntilDate: boolean;
-  content: { message?: string | null; from?: string | null; qualities?: string[]; happenedOn?: string | null };
+  content: { message?: string | null; from?: string | null; qualities?: string[]; happenedOn?: string | null; steps?: BirthdaySteps };
   track: Track | null;
   templateId: string | null;
   firstOpenedAt: string | null;
@@ -192,7 +192,7 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
         await insertCard(tx, {
           eventId: event!.id, kind, personId, occursOn,
           year: Number((occursOn ?? today).slice(0, 4)),
-          content: contentOf(input, kind === "memory" ? input.happenedOn : null),
+          content: contentOf(input, kind, kind === "memory" ? input.happenedOn : null),
           track: input.track, templateId: input.templateId, photoIds: input.photoIds,
         }),
       );
@@ -202,10 +202,11 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
 }
 
 const isoDate = (d: { year: number | null; month: number; day: number }) => dateIn(d.year!, d.month, d.day);
-const contentOf = (p: Pick<CardEdit, "message" | "from" | "qualities">, happenedOn: CardEdit["happenedOn"]) => ({
+const contentOf = (p: Pick<CardEdit, "message" | "from" | "qualities" | "steps">, kind: EventKind, happenedOn: CardEdit["happenedOn"]) => ({
   message: p.message,
   from: p.from,
   qualities: p.qualities,
+  ...(kind === "birthday" && p.steps && { steps: p.steps }),
   happenedOn: happenedOn && isoDate(happenedOn),
 });
 
@@ -262,7 +263,7 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
       tx.query(
         `update cards set content = $2, track = $3, template_id = $4, template_snapshot = $5 where id = $1`,
         [
-          id, JSON.stringify(contentOf(edit, card.kind === "memory" ? edit.happenedOn : null)),
+          id, JSON.stringify(contentOf(edit, card.kind, card.kind === "memory" ? edit.happenedOn : null)),
           edit.track ? JSON.stringify(edit.track) : null, edit.templateId, snapshot(edit.templateId),
         ],
       ),

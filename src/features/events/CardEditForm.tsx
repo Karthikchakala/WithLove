@@ -8,6 +8,7 @@ import type { FormErrors } from "@/lib/forms";
 import { reach } from "@/lib/reach";
 import type { CardDetail } from "./data";
 import { DATE_TEXT } from "./EventForm";
+import { stepsDraft } from "./BirthdayFields";
 import { PageFields, readPage, type PageDraft, type Services } from "./PageFields";
 import type { TemplateChoice } from "@/templates/registry";
 
@@ -25,6 +26,7 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
     message: card.content.message ?? "",
     from: card.content.from ?? "",
     qualities: card.content.qualities?.join(", ") ?? "",
+    ...stepsDraft(card.content.steps),
     photoIds: card.photoIds,
     track: card.track,
     templateId: card.templateId ?? "",
@@ -50,7 +52,7 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
       onSubmit={(e) => {
         e.preventDefault();
         startSaving(async () => {
-          const reply = await reach(() => updateCardAction(card.id, { title, partnerName, date: readDate(date, dateOptional), happenedOn: readDate(happenedOn, true), ...readPage(page) }));
+          const reply = await reach(() => updateCardAction(card.id, { title, partnerName, date: readDate(date, dateOptional), happenedOn: readDate(happenedOn, true), ...readPage(card.kind, page) }));
           const result = "failed" in reply ? { errors: { form: reply.failed } } : reply.value;
           setErrors("errors" in result ? result.errors : {});
           if (!("errors" in result)) setStored({ text: current, justNow: true });

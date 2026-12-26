@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Field, Group } from "@/components/fields";
+import { Check, Field, Group, type DateText } from "@/components/fields";
 import { WriteHelp, type DraftSubject } from "@/features/drafts/WriteHelp";
 import type { FormErrors } from "@/lib/forms";
+import { BirthdayFields, readSteps, stepsDraft } from "./BirthdayFields";
 import { PhotoPicker } from "./PhotoPicker";
 import type { EventKind, Track } from "./schema";
 import { SongPicker } from "./SongPicker";
@@ -16,15 +17,22 @@ export type PageDraft = {
   templateId: string;
   from: string;
   qualities: string;
+  loves: string;
+  story: string;
+  wishes: string;
+  places: string;
+  keepTitle: string;
+  keepDate: DateText;
   remindBefore: boolean;
   remindOnDay: boolean;
   locked: boolean;
 };
 export const NEW_PAGE: PageDraft = {
-  message: "", photoIds: [], track: null, templateId: "", from: "", qualities: "", remindBefore: true, remindOnDay: true, locked: true,
+  message: "", photoIds: [], track: null, templateId: "", from: "", qualities: "", ...stepsDraft(), remindBefore: true, remindOnDay: true, locked: true,
 };
 
-export const readPage = (d: PageDraft) => ({
+export const readPage = (kind: EventKind, d: PageDraft) => ({
+  steps: kind === "birthday" ? readSteps(d) : null,
   message: d.message,
   photoIds: d.photoIds,
   track: d.track,
@@ -50,7 +58,7 @@ export type Services = { ai: boolean; drive: boolean };
 
 /** What they get when no template is chosen. */
 const NO_TEMPLATE: Partial<Record<EventKind, { label: string; hint: string }>> = {
-  birthday: { label: "Just the cake", hint: "Just the cake. Choose a template to add a 3D surprise after the candles." },
+  birthday: { label: "No extra scene", hint: "Choose a template to add a 3D surprise just before the candles." },
   memory: { label: "Pile of prints", hint: "Photo prints to turn over and swipe through. Choose a template for a 3D scene instead." },
 };
 const BEST_MATCH = { label: "Best match", hint: "Picks the 3D scene made for the occasion." };
@@ -62,7 +70,7 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
   const none = NO_TEMPLATE[kind] ?? BEST_MATCH;
   return (
     <>
-      <Field label={letter ? "Your letter" : "Message (optional)"} hint={letter ? undefined : "You can write this later"} error={errors.message}>
+      <Field label={letter ? "Your letter" : kind === "birthday" ? "Letter (optional)" : "Message (optional)"} hint={letter ? undefined : kind === "birthday" ? "Slides out of the envelope. Left empty, it says a short happy birthday." : "You can write this later"} error={errors.message}>
         {(p) => <textarea {...p} className="input" rows={letter ? 12 : 5} value={value.message} onChange={(e) => set("message", e.target.value)} />}
       </Field>
       <div className="!mt-0"><WriteHelp subject={{ kind, ...subject }} ready={services.ai} onUse={(message) => set("message", message)} /></div>
@@ -71,6 +79,7 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
           {(p) => <input {...p} className="input" value={value.qualities} onChange={(e) => set("qualities", e.target.value)} placeholder="funny, brave, kind" />}
         </Field>
       )}
+      {kind === "birthday" && <BirthdayFields value={value} onChange={(change) => onChange((d) => ({ ...d, ...change }))} errors={errors} />}
       <Field label="Signed as (optional)" hint="Your name as they'll see it" error={errors.from}>
         {(p) => <input {...p} className="input" value={value.from} onChange={(e) => set("from", e.target.value)} />}
       </Field>

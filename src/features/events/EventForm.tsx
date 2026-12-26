@@ -61,7 +61,7 @@ export function EventForm({ kind, people, startWith, templates, services, today 
         ...(kind === "memory" && { happenedOn: readDate(happenedOn, true) }),
         ...(kind === "anniversary" && { partnerName }),
         ...(kind === "other" && { repeatsYearly: yearly }),
-        ...readPage(page),
+        ...readPage(kind, page),
       }));
       if ("failed" in reply) setErrors({ form: reply.failed });
       else if (reply.value) setErrors(reply.value.errors);

@@ -33,7 +33,7 @@ Try them at `/test/scene?title=Diwali&photos=5` (also `kind`, `partner`, `templa
 
 ### 3D scenes
 
-After the cake, a birthday can open into a full-screen 3D scene (`src/templates/`), with the message and photos below it.
+A birthday opens step by step (`src/features/birthday/steps/`): letter, claw machine, story, wishes, photo booth, places, calendar, song, the chosen 3D scene (`src/templates/`), and last the 3D cake to blow out. Steps with nothing in them are left out.
 The dashboard offers only entries in `registry.ts` that have a `load`, for the categories listed in their `kinds`.
 Without a template, or on devices without 3D, the message and photos follow the cake directly.
 Scenes that write something use the friend's name, or the year for New Year.

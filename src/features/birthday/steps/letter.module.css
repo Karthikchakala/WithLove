@@ -1,0 +1,63 @@
+.scene { position: absolute; inset: 0; overflow: hidden; --w: min(94cqw, 31rem); --h: min(calc(var(--w) * 0.56), 46cqh); --side: calc((100cqw - var(--w)) / 2); touch-action: none; }
+.intro { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; color: var(--muted); font-size: 0.9rem; opacity: 0; animation: intro 1s ease; }
+.intro b { display: block; color: var(--ink); font: 400 1.5rem var(--font-display), Georgia, serif; }
+@keyframes intro { 0%, 60% { opacity: 1; } }
+
+@keyframes rise { from { transform: translateY(130%); } }
+.back, .flap, .flap i, .pocket, .pocket i { position: absolute; }
+.flap i, .pocket i { inset: 0; }
+.back { background: linear-gradient(#a94c73, #c9698d); border-radius: 0.4rem 0.4rem 0 0; }
+.pocket { filter: drop-shadow(0 -3px 6px rgb(120 30 70 / 0.28)); }
+.pocket i:nth-child(1) { background: linear-gradient(100deg, #f7b3cb, #ec8fb0); clip-path: polygon(0 0, 52% 54%, 0 108%); }
+.pocket i:nth-child(2) { background: linear-gradient(260deg, #f7b3cb, #ec8fb0); clip-path: polygon(100% 0, 48% 54%, 100% 108%); }
+.pocket i:nth-child(3) { background: radial-gradient(circle at 50% 38%, #d9789c, transparent 24%), linear-gradient(#f29dbb, #f6b5cb); clip-path: polygon(50% 46%, 100% 100%, 0 100%); }
+.flap { transform-origin: top; transition: transform 0.7s ease-in-out; transform: perspective(70rem) rotateX(180deg); z-index: 0; }
+.flap i { clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(#c4668c, #e08aac); }
+.flap i + i { background: linear-gradient(#f9bfd3, #ee97b6); opacity: 0; transition: opacity 0s 0.35s; }
+.scene[data-state="sealed"] .flap { transform: perspective(70rem) rotateX(0); z-index: 2; transition-delay: 0.5s; filter: drop-shadow(0 4px 5px rgb(120 30 70 / 0.3)); }
+.scene[data-state="sealed"] .flap i + i { opacity: 1; transition-delay: 0.85s; }
+
+.sheet {
+  /* Paper stays paper in dark mode. */
+  --sheet: #fffdfa; --ink: #34203f; --rose: #c2185b; --rose-deep: #a80f4b; --line: #e6cfd0; --blush: #f8d3da; --surface: #fff;
+  color: var(--ink);
+  position: absolute; z-index: 1; display: flex; flex-direction: column;
+  inset: max(4.5rem, calc(100cqh - var(--h) - min(38cqh, 17rem))) calc(var(--side) + var(--w) * 0.045) 0;
+  background: var(--sheet); border-radius: 1.1rem 1.1rem 0 0; box-shadow: 0 -4px 26px rgb(70 20 50 / 0.24);
+  transition: transform 0.8s 0.45s cubic-bezier(0.2, 0.8, 0.3, 1), inset 0.45s ease;
+}
+.scene[data-state="sealed"] .sheet { transform: translateY(104%); transition-delay: 0s; visibility: hidden; transition: transform 0.6s ease, visibility 0s 0.6s; }
+/* The pocket has to sit in front of the letter and the open flap behind it, so the envelope can't be one layer. */
+.envelope { display: contents; }
+.back, .flap, .pocket { left: var(--side); right: var(--side); top: auto; bottom: 0; height: var(--h); animation: rise 0.8s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; }
+.flap { bottom: calc(var(--h) * 0.4); height: calc(var(--h) * 0.6); animation-name: riseFlap; }
+@keyframes riseFlap { from { translate: 0 210%; } }
+.pocket { z-index: 3; }
+.scene[data-state="sealed"] .flap { z-index: 4; }
+
+.sheet header { display: flex; align-items: center; gap: 0.4rem; padding: 1.1rem 1rem 0.6rem 1.15rem; border-bottom: 1px solid transparent; }
+.sheet header::before { content: ""; position: absolute; top: 0.45rem; left: 50%; width: 2.2rem; height: 0.2rem; margin-left: -1.1rem; border-radius: 1rem; background: var(--line); }
+.sheet header div { flex: 1; min-width: 0; }
+.sheet header p { margin: 0; color: var(--rose); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.sheet h2 { margin: 0; font: 400 1.35rem/1.2 var(--font-display), Georgia, serif; }
+.sheet button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; }
+.words { flex: 1; min-height: 0; overflow: hidden; padding: 0.4rem 1.3rem 2rem; line-height: 1.7; overflow-wrap: anywhere; }
+.scene:not([data-state="full"]) .sheet { user-select: none; -webkit-user-select: none; }
+.words p { margin: 0 0 1rem; white-space: pre-line; }
+.words .dear, .words .sign { color: var(--rose); font: 400 1.7rem/1.3 var(--font-script), cursive; }
+.words .sign { text-align: right; }
+.scene[data-state="full"] .sheet { z-index: 6; inset: 0 max(0px, calc((100cqw - 42rem) / 2)); transition: inset 0.45s ease; }
+.scene[data-state="full"] .sheet header { border-color: var(--line); padding-top: max(1.1rem, env(safe-area-inset-top)); }
+.scene[data-state="full"] .words { overflow-y: auto; font-size: 1.1rem; padding-top: 1.2rem; touch-action: pan-y; }
+
+.seal {
+  position: absolute; z-index: 5; left: 50%; bottom: calc(var(--h) * 0.52 - 1.9rem); width: 3.8rem; height: 3.8rem; margin-left: -1.9rem; padding: 0; border: 0; cursor: pointer;
+  border-radius: 48% 52% 50% 50% / 52% 48% 54% 46%; background: radial-gradient(circle at 36% 30%, #d6485f, #96142f 55%, #6e0b22);
+  box-shadow: 0 5px 12px rgb(80 5 25 / 0.5), inset 0 0 0 0.45rem rgb(110 8 32 / 0.45), inset 0 2px 3px rgb(255 190 200 / 0.55);
+  animation: rise 0.8s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+.seal svg { width: 1.6rem; fill: rgb(90 5 25 / 0.55); stroke: #ee8a9a; stroke-width: 1.4; display: block; margin: auto; }
+.pull { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0.7rem; margin: 0; display: flex; justify-content: center; align-items: center; gap: 0.4rem; color: #7d2348; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; pointer-events: none; animation: rise 0.8s 0.5s backwards; }
+/* No room for an envelope beside a readable letter on a phone held sideways. */
+@media (max-height: 26rem) { .sheet { inset-block-start: 0.5rem; } }
+@media (prefers-reduced-motion: reduce) { .scene *, .scene { animation: none !important; transition: none !important; } }

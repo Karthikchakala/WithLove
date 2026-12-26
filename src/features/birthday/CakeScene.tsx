@@ -308,6 +308,28 @@ function AgeBalloons({ age, quality }: { age: number; quality: QualitySettings }
   return digits.map((digit, i) => <Balloon key={`${i}-${digit}`} digit={digit} at={spots[i]!} phase={i * 1.9} detail={quality.segments + 16} />);
 }
 
+/** The age on its own, digits side by side and filling the picture. */
+export function AgeScene({ age, quality }: { age: number; quality: QualitySettings }) {
+  const digits = String(age).split("");
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  useLayoutEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || size.height === 0) return;
+    camera.fov = 24;
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    camera.position.set(0, -0.1, Math.max(0.95 / half, (0.55 * digits.length + 0.15) / (half * (size.width / size.height))) + 0.3);
+    camera.lookAt(0, -0.1, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, size, digits.length]);
+  return (
+    <>
+      <Studio />
+      <directionalLight position={[1, 3, 4]} intensity={1.2} />
+      {digits.map((digit, i) => <Balloon key={`${i}-${digit}`} digit={digit} at={[(i - (digits.length - 1) / 2) * 0.98, 0, 0]} phase={i * 1.9} detail={quality.segments + 16} />)}
+    </>
+  );
+}
+
 function Balloon({ digit, at, phase, detail }: { digit: string; at: [number, number, number]; phase: number; detail: number }) {
   const group = useRef<THREE.Group>(null);
   const body = useMemo(() => digitGeometry(digit, detail), [digit, detail]);

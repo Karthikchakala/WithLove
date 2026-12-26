@@ -1,0 +1,37 @@
+.step { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.6rem; width: min(100%, 30rem); margin: auto; padding: 4.2rem 0.9rem 0.6rem; }
+.bar { display: flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.5rem 0.4rem 1.1rem; border-radius: 1.4rem; background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.bar h2 { flex: 1; margin: 0; font: 400 clamp(1.05rem, 5cqw, 1.35rem)/1.2 var(--font-display), Georgia, serif; }
+.bar button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.bar button[aria-pressed="true"] { background: var(--berry); color: #fff; }
+.machine { width: 100%; height: 100%; min-height: 0; display: block; }
+.sign { font: 400 19px var(--font-display), Georgia, serif; fill: #b3154f; }
+.bulb { animation: blink 1.2s steps(1) infinite alternate; }
+@keyframes blink { 50% { fill: #fff3c4; opacity: 0.55; } }
+.claw { transition: transform 0.85s cubic-bezier(0.45, 0, 0.4, 1); }
+.claw[data-phase="ready"] { transition-duration: 0.12s; }
+.left, .right { transition: transform 0.25s; transform-origin: 0 129px; }
+.claw[data-phase="ready"] .left, .claw[data-phase="down"] .left { transform: rotate(16deg); }
+.claw[data-phase="ready"] .right, .claw[data-phase="down"] .right { transform: rotate(-16deg); }
+.panel { display: grid; grid-template-columns: 5rem 1fr 5rem; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: 3rem; background: color-mix(in srgb, var(--surface) 84%, transparent); }
+.panel p { margin: 0; text-align: center; font: 400 1.15rem/1.25 var(--font-script), cursive; }
+.stick { width: 5rem; height: 5rem; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(var(--surface) 45%, var(--line)); touch-action: none; cursor: grab; }
+.stick span, .grab { background: radial-gradient(circle at 35% 28%, #ff8aa5, #cf2450 45%, #a30e39); box-shadow: 0 5px 10px rgb(130 10 50 / 0.35); }
+.stick span { display: block; width: 2.6rem; height: 2.6rem; margin: auto; border-radius: 50%; }
+.grab { width: 5rem; height: 5rem; border: 0.25rem solid #ffd3dd; border-radius: 50%; color: #fff; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.grab:active, .grab:disabled { transform: scale(0.95); filter: saturate(0.75); }
+.prize { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; padding: 1.2rem; background: rgb(50 20 60 / 0.28); animation: fade 0.25s; }
+.prize div { width: min(100%, 21rem); max-height: 100%; overflow-y: auto; padding: 1.6rem 1.4rem; border-radius: 1.6rem; background: var(--sheet); text-align: center; box-shadow: 0 24px 60px rgb(50 10 50 / 0.35); animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.prize svg { width: 3rem; }
+.prize p { margin: 0.4rem 0; font: 400 1.4rem/1.35 var(--font-display), Georgia, serif; overflow-wrap: anywhere; }
+.prize small { display: block; color: var(--rose); font: 400 1.3rem var(--font-script), cursive; }
+.prize button { min-height: 2.9rem; margin-top: 1rem; padding: 0 1.5rem; border: 0; border-radius: 2rem; background: var(--berry); color: #fff; font-weight: 700; cursor: pointer; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.6) translateY(-3rem); } }
+.list { grid-row: 2 / 4; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+.list li { padding: 1rem 1.2rem; border-radius: 1.1rem; background: var(--surface); overflow-wrap: anywhere; font-size: 1.05rem; }
+/* Sideways phones: controls beside the machine. */
+@media (min-aspect-ratio: 5 / 4) and (max-height: 32rem) {
+  .step { width: min(100%, 44rem); grid-template: "machine bar" auto "machine panel" 1fr / minmax(0, 1fr) minmax(0, 1.1fr); padding-top: 0.6rem; padding-left: 4rem; }
+  .bar { grid-area: bar; } .machine { grid-area: machine; } .panel { grid-area: panel; align-self: center; } .list { grid-area: 1 / 1 / 3 / 2; }
+}
+@media (prefers-reduced-motion: reduce) { .bulb, .prize, .prize div { animation: none; } }

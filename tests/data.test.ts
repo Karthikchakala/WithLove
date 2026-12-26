@@ -230,6 +230,15 @@ describe("home screen", () => {
     expect(cards.map((c) => c.personName)).not.toContain("Gone");
     expect(cards.map((c) => c.occursOn)).toEqual(cards.map((c) => c.occursOn).sort());
   });
+  it("saves a birthday's extra steps, shows them on the page, and lets them be edited", async () => {
+    const steps = { loves: ["Your laugh"], story: ["We met."], wishes: ["More trips"], places: [{ name: "Goa", note: null }], keep: { title: "Dinner", date: { day: 16, month: 1, year: 2027 } } };
+    const [id] = await create({ kind: "birthday", personIds: [await person("Steps")], steps, date: { month: 5, day: 5, year: 2000 } });
+    const card = (await events.getCard(db, id!))!;
+    expect(card.content.steps).toEqual(steps);
+    expect(await loadPreview(db, id!)).toMatchObject({ loves: ["Your laugh"], story: ["We met."], places: steps.places, keep: { title: "Dinner", year: 2027, month: 1, day: 16 } });
+    await events.updateCard(db, id!, editOf(card, { steps: { ...steps, places: [], keep: null } }), TODAY);
+    expect(await loadPreview(db, id!)).toMatchObject({ places: [], keep: { title: "Your birthday", month: 5, day: 5 } });
+  });
   it("prepares one unfinished page for next year, once", async () => {
     const p = await person("Yearly");
     await create({ kind: "birthday", personIds: [p], qualities: ["kind"], message: "2026!", date: { month: 12, day: 26, year: 2000 } });

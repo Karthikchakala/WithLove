@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ageOnCard, toBirthdayCard } from "@/features/birthday/card";
+import { readSteps, stepsDraft } from "@/features/events/BirthdayFields";
+import { birthdaySteps } from "@/features/events/schema";
 import * as shapes from "@/features/birthday/geometry";
 
 const row = {
@@ -35,6 +37,36 @@ describe("card content", () => {
       expect(card.qualities.length).toBeGreaterThan(0);
       expect([card.from, card.message]).toEqual([null, null]);
     }
+  });
+});
+
+describe("birthday steps", () => {
+  const typed = {
+    loves: "Your laugh\n\n  You always call  ", story: "We met.\nIt rained.\n\n\nThen Goa.", wishes: "", places: "Goa: at 5:30, sunrise\nCanteen",
+    keepTitle: "Dinner", keepDate: { day: "16", month: "1", year: "2027" },
+  };
+  it("splits typed text into lines, chapters and places, and shows it again unchanged", () => {
+    const saved = birthdaySteps.parse(readSteps(typed));
+    expect(saved).toEqual({
+      loves: ["Your laugh", "You always call"], story: ["We met.\nIt rained.", "Then Goa."], wishes: [],
+      places: [{ name: "Goa", note: "at 5:30, sunrise" }, { name: "Canteen", note: null }],
+      keep: { title: "Dinner", date: { day: 16, month: 1, year: 2027 } },
+    });
+    expect(birthdaySteps.parse(readSteps(stepsDraft(saved)))).toEqual(saved);
+  });
+  it("explains a date to keep that is only half filled in", () => {
+    const problems = (change: object) => birthdaySteps.safeParse(readSteps({ ...typed, ...change })).error?.issues.map((i) => i.path.join("."));
+    expect(problems({ keepDate: { day: "", month: "", year: "" } })).toContain("keep.date.day");
+    expect(problems({ keepTitle: "" })).toEqual(["keep.title"]);
+    expect(problems({ keepTitle: "", keepDate: { day: "", month: "", year: "" } })).toBeUndefined();
+  });
+  it("fills gaps kindly, and leaves out steps that need the owner's own words", () => {
+    const card = toBirthdayCard({ ...row, content: { qualities: ["brave"] } });
+    expect(card.loves).toEqual(["You're so brave"]);
+    expect(card.wishes.length).toBeGreaterThan(0);
+    expect([card.story, card.places]).toEqual([[], []]);
+    expect(card.keep).toEqual({ title: "Your birthday", year: 2026, month: 11, day: 1 });
+    expect(new Date(card.opensAt).toISOString()).toBe("2026-10-31T18:30:00.000Z");
   });
 });
 

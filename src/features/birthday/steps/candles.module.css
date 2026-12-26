@@ -1,0 +1,25 @@
+.step { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.6rem; justify-items: center; padding: 1rem 1rem 0.6rem; }
+.step::before { content: ""; position: absolute; inset: 0 0 -8rem; background: radial-gradient(60% 45% at 50% 28%, rgb(120 72 60 / 0.55), rgb(38 18 40 / 0.82)); opacity: 0; transition: opacity 1.4s; pointer-events: none; }
+.step[data-dim="true"]::before { opacity: 1; }
+.cake { position: relative; width: 100%; min-height: 0; }
+.cake > * { position: absolute !important; inset: 0; }
+.card { position: relative; box-sizing: border-box; width: min(100%, 28rem); padding: 1rem 1.2rem; border-radius: 1.4rem; background: var(--sheet); box-shadow: 0 12px 32px rgb(60 20 50 / 0.22); animation: up 0.6s 0.3s ease-out backwards; }
+@keyframes up { from { opacity: 0; transform: translateY(2rem); } }
+.card p { margin: 0; }
+.card h2 { margin: 0.1rem 0 0.6rem; font: 400 1.55rem/1.2 var(--font-display), Georgia, serif; }
+.over { color: var(--rose); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.row { position: absolute; right: 1.1rem; top: 0.9rem; width: 4.6rem; }
+.row path { transition: opacity 0.2s; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.ways button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--surface); color: var(--ink); font-weight: 700; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.ways .mic { border-color: transparent; background: var(--berry); color: #fff; }
+.ways .mic:disabled { opacity: 0.75; }
+.hold[data-holding="true"] { border-color: var(--rose); background: var(--blush); transform: scale(0.97); }
+.meter { height: 0.45rem; margin-top: 0.7rem; border-radius: 1rem; overflow: hidden; background: var(--line); }
+.meter > div { height: 100%; background: var(--berry); transform: scaleX(0); transform-origin: left; }
+.card .hint { margin-top: 0.6rem; color: var(--muted); font-size: 0.85rem; }
+@media (min-aspect-ratio: 5 / 4) and (max-height: 32rem) {
+  .step { grid-template: "cake card" minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; padding: 0.5rem 1rem; }
+  .cake { height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
