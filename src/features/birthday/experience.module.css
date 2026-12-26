@@ -30,15 +30,15 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.greeting h1 span { display: block; color: var(--berry); }
+.greeting h1 span { display: block; color: var(--rose); }
 .greeting .date {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.9rem;
   border-radius: 999px;
-  background: #fff;
-  color: var(--berry-deep);
+  background: var(--surface);
+  color: var(--rose-deep);
   font-size: 0.9rem;
   font-weight: 700;
   box-shadow: 0 4px 14px rgb(120 50 70 / 0.1);
@@ -51,7 +51,7 @@
 }
 .word {
   display: inline-block;
-  color: var(--berry);
+  color: var(--rose);
   background: linear-gradient(#fbd68a, #fbd68a) 0 88% / 100% 0.18em no-repeat;
   animation: word 0.45s ease-out;
 }
@@ -113,7 +113,7 @@
   box-shadow: 0 10px 24px rgb(194 24 91 / 0.28);
 }
 .primary:disabled { opacity: 0.6; cursor: default; }
-.secondary { background: #fff; border-color: var(--line); color: var(--ink); }
+.secondary { background: var(--surface); border-color: var(--line); color: var(--ink); }
 @media (hover: hover) {
   .primary:hover:not(:disabled) { background: var(--berry-deep); }
   .secondary:hover { border-color: var(--berry); }
@@ -129,7 +129,7 @@
   max-width: 14rem;
   border-radius: 999px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 .meter > div {
   height: 100%;
@@ -161,7 +161,7 @@
 .report {
   padding: 0.75rem;
   border-radius: 0.5rem;
-  background: #fff;
+  background: var(--surface);
   font-size: 0.8rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

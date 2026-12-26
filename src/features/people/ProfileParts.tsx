@@ -18,7 +18,7 @@ export function ContactDetails({ person }: { person: Person }) {
         <div key={row.label} className="flex items-center gap-2 py-1.5 pr-2 pl-4">
           <div className="min-w-0 flex-1">
             <dt className="text-muted">{row.label}</dt>
-            <dd className="truncate"><a href={row.href} target="_blank" rel="noreferrer" className="font-semibold hover:text-berry hover:underline">{row.text}</a></dd>
+            <dd className="truncate"><a href={row.href} target="_blank" rel="noreferrer" className="font-semibold hover:text-rose hover:underline">{row.text}</a></dd>
           </div>
           <CopyButton text={row.copy} label={`Copy ${row.label.toLowerCase()}`} short />
         </div>
@@ -52,14 +52,14 @@ export function Notes({ personId, notes }: { personId: string; notes: Note[] }) 
           </select>
           <button className="btn-quiet shrink-0" disabled={busy || body.trim() === ""}>Add note</button>
         </div>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
       </form>
       <ul className="mt-4 space-y-2">
         {notes.map((note) => (
           <li key={note.id} className="panel px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
-              <b className={note.kind === "avoid" ? "text-red-800" : "text-muted"}>{NOTE_KINDS.find((k) => k.id === note.kind)!.label}</b>
-              <button className="text-muted hover:text-red-700" disabled={busy} aria-label={`Delete note: ${note.body.slice(0, 40)}`} onClick={() => start(() => deleteNoteAction(personId, note.id))}>Delete</button>
+              <b className={note.kind === "avoid" ? "text-danger" : "text-muted"}>{NOTE_KINDS.find((k) => k.id === note.kind)!.label}</b>
+              <button className="text-muted hover:text-danger" disabled={busy} aria-label={`Delete note: ${note.body.slice(0, 40)}`} onClick={() => start(() => deleteNoteAction(personId, note.id))}>Delete</button>
             </div>
             <p className="break-words whitespace-pre-line">{note.body}</p>
             {note.kind === "avoid" ? <p className="mt-1 text-sm text-muted">Never shared with writing help</p> : (
@@ -91,7 +91,7 @@ export function ArchiveButton({ personId, archived }: { personId: string; archiv
 export function DeletePersonButton({ personId, name }: { personId: string; name: string }) {
   const [asking, setAsking] = useState(false);
   const [busy, start] = useTransition();
-  if (!asking) return <button className="min-h-11 font-semibold text-red-700 hover:underline" onClick={() => setAsking(true)}>Delete {name} forever</button>;
+  if (!asking) return <button className="min-h-11 font-semibold text-danger hover:underline" onClick={() => setAsking(true)}>Delete {name} forever</button>;
   return (
     <div className="panel reveal space-y-3 p-4">
       <p>Delete {name}, their notes and every page made for them? Their links stop working, and this can't be undone.</p>

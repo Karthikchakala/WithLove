@@ -15,9 +15,9 @@ import { siteUrl } from "@/lib/site";
 export const metadata: Metadata = { title: "Setup" };
 
 const LOOK: Record<CheckState, { label: string; style: string }> = {
-  working: { label: "Working", style: "bg-emerald-100 text-emerald-900" },
-  off: { label: "Not set up", style: "bg-stone-200 text-stone-800" },
-  problem: { label: "Needs fixing", style: "bg-red-100 text-red-900" },
+  working: { label: "Working", style: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200" },
+  off: { label: "Not set up", style: "bg-stone-200 text-stone-800 dark:bg-white/10 dark:text-stone-200" },
+  problem: { label: "Needs fixing", style: "bg-red-100 text-red-900 dark:bg-red-400/20 dark:text-red-200" },
 };
 
 export default async function Page() {
@@ -43,7 +43,7 @@ export default async function Page() {
           <ul className="panel divide-y divide-line">
             {reminders.map((r) => (
               <li key={`${r.cardId}${r.daysBefore}`} className="flex flex-wrap items-baseline justify-between gap-x-4 px-5 py-3">
-                <Link href={`/admin/cards/${r.cardId}`} className="font-semibold hover:text-berry hover:underline">{r.personName}, {r.title}</Link>
+                <Link href={`/admin/cards/${r.cardId}`} className="font-semibold hover:text-rose hover:underline">{r.personName}, {r.title}</Link>
                 <span className="text-muted">
                   {r.daysBefore ? "Day before" : "On the day"} · {r.sent ? "Sent" : r.error ? "Failed" : "Sending"}{" "}
                   {new Date(r.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}

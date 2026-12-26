@@ -5,6 +5,7 @@ import { requireOwner } from "@/lib/auth";
 import { LOCAL_TEST_MODE } from "@/lib/config";
 import { signOutAction } from "../actions";
 import "../admin.css";
+import { ThemeButton } from "@/components/ThemeButton";
 import { NavLink } from "./NavLink";
 
 export const metadata: Metadata = { title: { default: "Dashboard", template: "%s | Dashboard" } };
@@ -14,19 +15,21 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       {LOCAL_TEST_MODE && (
-        <p className="bg-ink px-4 py-2 text-center text-white">Local test mode. Data stays on this computer.</p>
+        <p className="bg-[#34203f] px-4 py-2 text-center text-white">Local test mode. Data stays on this computer.</p>
       )}
-      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
         <nav className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-2 sm:px-6">
           <Link href="/admin" aria-label="Occasions" className="mr-1 flex min-h-11 items-center gap-2 sm:mr-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.svg" alt="" width={34} height={34} />
             <span className="hidden font-title text-xl sm:inline">Occasions</span>
           </Link>
-          <NavLink href="/admin" exact>Home</NavLink>
+          {/* On a phone the logo is the way home, which leaves room for the rest. */}
+          <span className="hidden sm:inline"><NavLink href="/admin" exact>Home</NavLink></span>
           <NavLink href="/admin/people">People</NavLink>
           <NavLink href="/admin/setup">Setup</NavLink>
-          <Link href="/admin/people/new" aria-label="Add person" className="btn-primary ml-auto size-11 px-0 sm:w-auto sm:px-5">
+          <ThemeButton className="ml-auto" />
+          <Link href="/admin/people/new" aria-label="Add person" className="btn-primary shrink-0 size-11 px-0 sm:w-auto sm:px-5">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
             <span className="hidden sm:inline">Add person</span>
           </Link>

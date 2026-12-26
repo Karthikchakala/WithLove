@@ -25,7 +25,7 @@ export function CardActions({ cardId, status, link, person, lockedUntil }: Props
         <p className="text-muted">Check the preview, then mark it ready. The link doesn't work until you do.</p>
         {preview}
         <button className="btn-primary w-full" disabled={busy} onClick={() => change("ready")}>Mark as ready</button>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
       </div>
     );
   }
@@ -44,7 +44,7 @@ export function CardActions({ cardId, status, link, person, lockedUntil }: Props
       {status === "ready" && <button className="btn-quiet w-full" disabled={busy} onClick={() => change("forwarded")}>I've forwarded it</button>}
       {status === "forwarded" && <button className="btn-text" disabled={busy} onClick={() => change("ready")}>I haven't sent it yet</button>}
       {status !== "opened" && <button className="btn-text block" disabled={busy} onClick={() => change("draft")}>Turn the link off</button>}
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function CardActions({ cardId, status, link, person, lockedUntil }: Props
 export function DeleteEventButton({ cardId, sharedWith }: { cardId: string; sharedWith: number }) {
   const [asking, setAsking] = useState(false);
   const [busy, start] = useTransition();
-  if (!asking) return <button className="min-h-11 font-semibold text-red-700 hover:underline" onClick={() => setAsking(true)}>Delete event</button>;
+  if (!asking) return <button className="min-h-11 font-semibold text-danger hover:underline" onClick={() => setAsking(true)}>Delete event</button>;
   return (
     <div className="panel space-y-3 p-4">
       <p>

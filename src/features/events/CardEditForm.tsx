@@ -67,7 +67,7 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
       <FormMessage errors={errors} />
       <div className="flex items-center gap-4">
         <button className="btn-primary" disabled={saving || uploading}>{uploading ? "Waiting for photos…" : saving ? "Saving…" : "Save changes"}</button>
-        <span role="status" className="font-semibold text-emerald-800">{saved && "Saved"}</span>
+        <span role="status" className="font-semibold text-good">{saved && "Saved"}</span>
       </div>
     </form>
   );

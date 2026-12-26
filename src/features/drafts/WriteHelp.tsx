@@ -31,7 +31,7 @@ export function WriteHelp({ subject, ready, onUse }: { subject: DraftSubject; re
     return <button type="button" className="btn-quiet mt-3" onClick={() => setOpen(true)}><Spark /> Help me write</button>;
   }
   if (!ready) {
-    return <p className="panel mt-3 px-4 py-3 text-muted">Writing help needs a free Gemini key. <Link href="/admin/setup" className="font-semibold text-berry underline">See how to add it</Link>.</p>;
+    return <p className="panel mt-3 px-4 py-3 text-muted">Writing help needs a free Gemini key. <Link href="/admin/setup" className="font-semibold text-rose underline">See how to add it</Link>.</p>;
   }
   return (
     <div className="panel reveal mt-3 space-y-4 p-4 sm:p-5">
@@ -48,7 +48,7 @@ export function WriteHelp({ subject, ready, onUse }: { subject: DraftSubject; re
         })}>{writing ? "Writing…" : drafts.length ? "Write three more" : "Write three versions"}</button>
         <button type="button" className="btn-quiet" onClick={() => setOpen(false)}>Close</button>
       </div>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       {drafts.length > 0 && (
         <ul className="space-y-3" aria-label="Suggested messages" aria-busy={writing}>
           {drafts.map((draft) => (
@@ -72,5 +72,5 @@ export function WriteHelp({ subject, ready, onUse }: { subject: DraftSubject; re
 }
 
 const Spark = () => (
-  <svg viewBox="0 0 24 24" className="size-5 text-berry" fill="currentColor" aria-hidden><path d="M11 3l1.900 5.600L18.500 10.500l-5.600 1.900L11 18l-1.900-5.600L3.500 10.500l5.600-1.900zM18.500 15l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z" /></svg>
+  <svg viewBox="0 0 24 24" className="size-5 text-rose" fill="currentColor" aria-hidden><path d="M11 3l1.900 5.600L18.500 10.500l-5.600 1.900L11 18l-1.900-5.600L3.500 10.500l5.600-1.900zM18.500 15l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z" /></svg>
 );

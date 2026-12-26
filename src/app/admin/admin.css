@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"] *));
 
 @theme {
   --font-sans: var(--font-body), system-ui, sans-serif;
@@ -9,6 +10,22 @@
   --color-line: #eadcd8;
   --color-berry: #c2185b;
   --color-berry-deep: #a80f4b;
+  --color-rose: #c2185b;
+  --color-rose-deep: #a80f4b;
+  --color-surface: #fff;
+  --color-danger: #b42318;
+  --color-good: #065f46;
+}
+:root[data-theme="dark"] {
+  --color-paper: #17101c;
+  --color-ink: #f6eaf0;
+  --color-muted: #c0adc0;
+  --color-line: #43324a;
+  --color-rose: #ff86b0;
+  --color-rose-deep: #ffa6c5;
+  --color-surface: #251a2c;
+  --color-danger: #ff9d94;
+  --color-good: #7fe0b6;
 }
 
 @layer base {
@@ -23,10 +40,10 @@
 
 @layer components {
   .btn-primary { @apply btn bg-berry text-white hover:bg-berry-deep disabled:hover:bg-berry; }
-  .btn-quiet { @apply btn border border-line bg-white text-ink hover:border-berry disabled:hover:border-line; }
-  .btn-text { @apply inline-flex min-h-11 items-center gap-1.5 font-semibold text-berry hover:text-berry-deep hover:underline; }
+  .btn-quiet { @apply btn border border-line bg-surface text-ink hover:border-rose disabled:hover:border-line; }
+  .btn-text { @apply inline-flex min-h-11 items-center gap-1.5 font-semibold text-rose hover:text-rose-deep hover:underline; }
   .input {
-    @apply block w-full min-w-0 rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-berry focus:outline-2 focus:outline-berry/30 aria-invalid:border-red-600;
+    @apply block w-full min-w-0 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-rose focus:outline-2 focus:outline-rose/30 aria-invalid:border-danger;
   }
   /* New parts of a form or page ease in rather than snapping. */
   .reveal { animation: reveal 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -34,8 +51,8 @@
   .page-body > :nth-child(2) { animation-delay: 0.05s; }
   .page-body > :nth-child(n + 3) { animation-delay: 0.1s; }
   .loading-page { animation: waiting 1.4s 0.15s ease-in-out infinite alternate both; }
-  .lift { @apply transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-berry hover:shadow-[0_8px_24px_-12px_rgb(52_32_63/0.35)]; }
-  .panel { @apply rounded-2xl border border-line bg-white; }
+  .lift { @apply transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-rose hover:shadow-[0_8px_24px_-12px_rgb(52_32_63/0.35)]; }
+  .panel { @apply rounded-2xl border border-line bg-surface; }
 }
 
 @keyframes reveal { from { opacity: 0; transform: translateY(0.5rem); } }

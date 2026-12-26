@@ -46,7 +46,7 @@ export function SongPicker({ value, onChange }: { value: Track | null; onChange:
         <b className="block truncate">{song.title}</b>
         <span className="block truncate text-muted">{song.artist}</span>
       </div>
-      <button type="button" className="min-h-11 px-2 font-semibold text-berry" onClick={() => toggle(song)} aria-label={`${playing === song.id ? "Stop" : "Play"} ${song.title}`}>
+      <button type="button" className="min-h-11 px-2 font-semibold text-rose" onClick={() => toggle(song)} aria-label={`${playing === song.id ? "Stop" : "Play"} ${song.title}`}>
         {playing === song.id ? "Stop" : "Play"}
       </button>
       {action}
@@ -62,7 +62,7 @@ export function SongPicker({ value, onChange }: { value: Track | null; onChange:
         <>
           <input type="search" aria-label="Search for a song" className="input" placeholder="Search by song or artist" value={term} onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} />
-          {failed && <p role="alert" className="mt-2 text-red-700">Song search isn't responding. Try again in a minute.</p>}
+          {failed && <p role="alert" className="mt-2 text-danger">Song search isn't responding. Try again in a minute.</p>}
           {found?.length === 0 && <p className="mt-2 text-muted">No songs found for "{term.trim()}".</p>}
           {found && found.length > 0 && (
             <ul className="panel mt-2 divide-y divide-line">

@@ -17,7 +17,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
     <div>
       <label htmlFor={id} className="mb-1.5 block font-semibold">{label}</label>
       {children({ id, "aria-invalid": Boolean(error), "aria-describedby": note ? `${id}-note` : undefined })}
-      {note && <p id={`${id}-note`} className={`mt-1.5 ${error ? "text-red-700" : "text-muted"}`}>{note}</p>}
+      {note && <p id={`${id}-note`} className={`mt-1.5 ${error ? "text-danger" : "text-muted"}`}>{note}</p>}
     </div>
   );
 }
@@ -27,7 +27,7 @@ export function Group({ legend, hint, error, children }: { legend: string; hint?
     <fieldset className="min-w-0">
       <legend className="mb-1.5 font-semibold">{legend}</legend>
       {children}
-      {(error ?? hint) && <p className={`mt-1.5 ${error ? "text-red-700" : "text-muted"}`}>{error ?? hint}</p>}
+      {(error ?? hint) && <p className={`mt-1.5 ${error ? "text-danger" : "text-muted"}`}>{error ?? hint}</p>}
     </fieldset>
   );
 }
@@ -80,7 +80,7 @@ export function DateField({ legend, name, value, onChange, errors, hint, yearLab
 export function FormMessage({ errors }: { errors: FormErrors }) {
   if (Object.keys(errors).length === 0) return null;
   return (
-    <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-red-800">
+    <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-danger">
       {errors.form ?? "Not saved yet. Fix the fields marked in red."}
     </p>
   );

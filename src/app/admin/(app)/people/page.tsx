@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/admin/people/${p.id}`} className="panel block h-full px-5 py-4 hover:border-berry">
+                  <Link href={`/admin/people/${p.id}`} className="panel block h-full px-5 py-4 hover:border-rose">
                     <span className="block truncate text-lg font-bold">{p.name}</span>
                     <span className="block truncate text-muted">{p.phone ?? `@${p.instagram}`}</span>
                     <span className="block text-muted">{p.events === 0 ? "No events yet" : p.events === 1 ? "1 event" : `${p.events} events`}</span>

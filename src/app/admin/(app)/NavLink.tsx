@@ -11,7 +11,7 @@ export function NavLink({ href, exact = false, children }: { href: string; exact
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className="inline-flex min-h-11 items-center rounded-full px-3 sm:px-4 font-semibold text-muted transition-colors hover:text-ink aria-[current=page]:bg-berry/10 aria-[current=page]:text-berry-deep"
+      className="inline-flex min-h-11 items-center rounded-full px-3 sm:px-4 font-semibold text-muted transition-colors hover:text-ink aria-[current=page]:bg-rose/10 aria-[current=page]:text-rose-deep"
     >
       {children}
     </Link>

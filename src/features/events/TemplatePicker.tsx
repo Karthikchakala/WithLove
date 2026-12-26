@@ -24,7 +24,7 @@ export function TemplatePicker({ templates, none, value, onChange, photos, error
   const option = (id: string, label: string, picture: React.ReactNode) => (
     <label key={id} className="group relative cursor-pointer">
       <input type="radio" name={name} value={id} checked={value === id} onChange={() => onChange(id)} className="peer sr-only" />
-      <span className="block overflow-hidden rounded-2xl border-2 border-line bg-white transition duration-200 group-hover:-translate-y-0.5 group-hover:border-berry/50 peer-checked:border-berry peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-berry">
+      <span className="block overflow-hidden rounded-2xl border-2 border-line bg-surface transition duration-200 group-hover:-translate-y-0.5 group-hover:border-rose/50 peer-checked:border-rose peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-rose">
         {picture}
         <span className="block px-3 py-2 leading-tight font-semibold">{label}</span>
       </span>
@@ -37,8 +37,8 @@ export function TemplatePicker({ templates, none, value, onChange, photos, error
     <Group legend="Scene" error={error}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {option("", none.label, (
-          <span className="grid aspect-[4/5] place-items-center bg-gradient-to-b from-[#fbd9e2] to-[#fdf0dc]">
-            <svg viewBox="0 0 24 24" className="size-12 text-berry" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <span className="grid aspect-[4/5] place-items-center bg-gradient-to-b from-[#fbd9e2] to-[#fdf0dc] dark:from-[#4d2340] dark:to-[#2d1e36]">
+            <svg viewBox="0 0 24 24" className="size-12 text-rose" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M4 20h16M5 20v-7h14v7M5 16c2 1.500 3 1.500 4.700 0s2.900-1.500 4.600 0 2.700 1.500 4.700 0M12 13V9M12 6.500c1-1 .8-2 0-3-.8 1-1 2 0 3z" />
             </svg>
           </span>

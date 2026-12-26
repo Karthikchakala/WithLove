@@ -5,7 +5,7 @@
   justify-items: center;
   padding: 2rem 1.5rem;
   text-align: center;
-  background: radial-gradient(60rem 40rem at 50% 20%, #fff8f1, transparent), var(--cream);
+  background: radial-gradient(60rem 40rem at 50% 20%, var(--glow), transparent), var(--cream);
 }
 .page h1 {
   margin: 1.25rem 0 0.6rem;

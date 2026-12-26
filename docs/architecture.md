@@ -78,3 +78,10 @@ Drive copies are never touched.
 
 Vercel (hosting, Schedules), Supabase (Postgres, Google login, photo storage), Gmail (reminders to the owner only),
 Google Drive (original photos), Gemini (message drafts), iTunes Search (songs).
+
+## Light and dark
+
+Pages follow the device until the owner or a friend presses the sun or moon button; the choice is kept in that browser.
+`src/lib/theme.ts` sets `data-theme` on `<html>`, and both palettes are in `src/app/globals.css` and `src/app/admin/admin.css`.
+Use `--surface`, `--ink` and `--rose` (or `bg-surface`, `text-ink`, `text-rose`) rather than fixed colours. `--berry` is only for
+filled buttons. 3D scenes keep their own colours in both modes.

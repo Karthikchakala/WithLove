@@ -2,6 +2,13 @@
 @keyframes arrive { from { opacity: 0; } }
 
 .scene {
+  /* Keeps its own colours in dark mode. */
+  --cream: #fbf0e6;
+  --ink: #34203f;
+  --muted: #705d70;
+  --surface: #fff;
+  --rose: #c2185b;
+  color: var(--ink);
   position: relative;
   display: flex;
   flex-direction: column;

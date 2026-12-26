@@ -6,7 +6,7 @@
   margin: 0 auto 1rem;
   padding: 0.5rem;
   border-radius: 1rem;
-  background: #fff;
+  background: var(--surface);
   text-align: left;
 }
 .song img { flex: none; border-radius: 0.6rem; }
@@ -121,15 +121,15 @@
 }
 
 .closing { padding: 2.5rem 1.5rem max(3rem, env(safe-area-inset-bottom)); text-align: center; }
-.closing svg { width: 2rem; fill: var(--closing, var(--berry)); }
+.closing > svg { width: 2rem; fill: var(--closing, var(--rose)); }
 .closing p { margin: 0.5rem 0 0; font-family: var(--font-script), cursive; font-size: 1.7rem; line-height: 1.35; overflow-wrap: anywhere; }
-.closing button {
+.closing .again {
   min-height: 2.75rem;
   margin-top: 0.75rem;
   padding: 0.5rem 1.2rem;
   border: 0;
   background: none;
-  color: var(--closing, var(--berry));
+  color: var(--closing, var(--rose));
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.25em;
@@ -140,7 +140,9 @@
   @supports (animation-timeline: view()) {
     .gallery li, .closing { animation: ease-in linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
   }
-  .closing svg { animation: beat 2.4s ease-in-out infinite; }
+  .closing > svg { animation: beat 2.4s ease-in-out infinite; }
 }
 @keyframes ease-in { from { opacity: 0; transform: translateY(1.75rem) scale(0.97); } }
 @keyframes beat { 0%, 30%, 100% { transform: none; } 12% { transform: scale(1.16); } 20% { transform: scale(0.98); } }
+
+.closing :global(.theme-button) { margin-top: 0.5rem; color: inherit; }

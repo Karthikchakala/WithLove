@@ -46,7 +46,7 @@ export default async function Page({ params, searchParams }: Props) {
         )}
       </div>
       {justMade > 1 && (
-        <p role="status" className="mb-8 rounded-xl bg-emerald-50 px-4 py-3 text-emerald-900">
+        <p role="status" className="mb-8 rounded-xl bg-good/10 px-4 py-3 text-good">
           Saved for {justMade} people. Each has their own page and link; this one is {card.personName}'s.
         </p>
       )}

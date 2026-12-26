@@ -1,12 +1,20 @@
 .page {
+  /* Keeps its own colours in dark mode. */
+  --cream: #fbf0e6;
+  --ink: #34203f;
+  --muted: #705d70;
+  --surface: #fff;
+  --rose: #c2185b;
   --closing: #ffcb62;
   --teal: #1c484e;
+  --lamp: #2c6469;
   --marigold: #f4b942;
   min-height: 100svh;
   overflow-x: clip;
-  background: radial-gradient(120% 70svh at 50% 40svh, #2c6469, transparent) no-repeat, var(--teal);
+  background: radial-gradient(120% 70svh at 50% 40svh, var(--lamp), transparent) no-repeat, var(--teal);
   color: var(--cream);
 }
+:global([data-theme="dark"]) .page { --teal: #0f262a; --lamp: #1d474c; }
 .page :focus-visible { outline-color: var(--marigold); }
 
 .table {

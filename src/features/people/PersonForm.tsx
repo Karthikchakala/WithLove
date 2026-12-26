@@ -36,7 +36,7 @@ export function PersonFields({ value, onChange, errors, prefix = "", withNote }:
       <Group legend="Priority">
         <div className="grid gap-2 sm:grid-cols-3">
           {TIERS.map((tier) => (
-            <label key={tier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-4 py-2.5 has-checked:border-berry has-checked:bg-berry/5">
+            <label key={tier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 has-checked:border-rose has-checked:bg-rose/5">
               <input type="radio" name={`${prefix}tier`} checked={value.tier === tier.id} onChange={() => onChange({ ...value, tier: tier.id })} className="size-5 accent-berry" />
               <span><b>{tier.label}</b> <span className="text-muted">{tier.hint}</span></span>
             </label>

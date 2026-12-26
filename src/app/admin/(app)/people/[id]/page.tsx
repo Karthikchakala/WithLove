@@ -47,7 +47,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <ul className="flex flex-wrap gap-2">
                 {EVENT_KINDS.filter((k) => k.id !== "birthday" || !hasBirthday).map((kind) => (
                   <li key={kind.id}>
-                    <Link href={`/admin/events/${kind.id}?person=${id}`} className="panel flex items-center gap-2.5 py-1.5 pr-4 pl-1.5 font-semibold hover:border-berry">
+                    <Link href={`/admin/events/${kind.id}?person=${id}`} className="panel flex items-center gap-2.5 py-1.5 pr-4 pl-1.5 font-semibold hover:border-rose">
                       <KindIcon kind={kind.id} /> {kind.id === "other" ? "Other" : kind.one}
                     </Link>
                   </li>

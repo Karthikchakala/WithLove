@@ -72,7 +72,7 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
     await Promise.all([work(), work()]);
   };
 
-  const tile = "relative aspect-square overflow-hidden rounded-xl border border-line bg-white";
+  const tile = "relative aspect-square overflow-hidden rounded-xl border border-line bg-surface";
   return (
     <>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -80,7 +80,7 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
           <li key={id} className={`${tile} reveal`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/admin/api/photos/${id}`} alt={`Photo ${i + 1}`} loading="lazy" className="size-full object-cover" />
-            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-ink/75 text-white">
+            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-[#34203f]/75 text-white">
               <button type="button" className="min-h-11 px-3 disabled:opacity-40" disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`}
                 onClick={() => onChange((ids) => ids.map((x, n) => (n === i - 1 ? ids[i]! : n === i ? ids[i - 1]! : x)))}>←</button>
               <button type="button" className="min-h-11 px-3" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange((ids) => ids.filter((x) => x !== id))}>✕</button>
@@ -94,8 +94,8 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
             <div className="absolute inset-0 grid place-content-center gap-1 text-center font-semibold">
               {u.state === "uploading" ? "Uploading…" : (
                 <>
-                  <span className="text-red-800">Failed</span>
-                  <button type="button" className="text-berry underline" onClick={() => remove(u.key)}>Remove</button>
+                  <span className="text-danger">Failed</span>
+                  <button type="button" className="text-rose underline" onClick={() => remove(u.key)}>Remove</button>
                 </>
               )}
             </div>
@@ -103,7 +103,7 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
         ))}
         {value.length + uploads.length < LIMIT && (
           <li>
-            <button type="button" className="grid aspect-square w-full place-content-center rounded-xl border-2 border-dashed border-line font-semibold text-berry hover:border-berry" onClick={() => input.current?.click()}>
+            <button type="button" className="grid aspect-square w-full place-content-center rounded-xl border-2 border-dashed border-line font-semibold text-rose hover:border-rose" onClick={() => input.current?.click()}>
               Add photos
             </button>
           </li>

@@ -88,7 +88,7 @@ function FirstSteps({ hasPeople }: { hasPeople: boolean }) {
       <ol className="grid gap-5 sm:grid-cols-3 sm:gap-7">
         {steps.map((step, i) => (
           <li key={step.title} className="flex gap-3 sm:block">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-berry/10 font-bold text-berry-deep">{i + 1}</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-rose/10 font-bold text-rose-deep">{i + 1}</span>
             <span className="block sm:mt-3">
               <b className="block text-lg">{step.title}</b>
               <span className="text-muted">{step.text}</span>

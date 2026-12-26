@@ -9,7 +9,27 @@
   --berry-deep: #a80f4b;
   --blush: #f8d3da;
   --line: #e6cfd0;
+  /* Berry is for filled buttons; rose is the same colour wherever it's text or an outline. */
+  --rose: #c2185b;
+  --rose-deep: #a80f4b;
+  --surface: #fff;
+  --sheet: #fffdfa;
+  --glow: #fff8f1;
   color-scheme: light;
+}
+/* Set before the first paint by lib/theme.ts. */
+:root[data-theme="dark"] {
+  --cream: #1b1220;
+  --ink: #f6eaf0;
+  --muted: #c0adc0;
+  --blush: #47203c;
+  --line: #48364e;
+  --rose: #ff86b0;
+  --rose-deep: #ffa6c5;
+  --surface: #2a1d31;
+  --sheet: #2a1d31;
+  --glow: #2d1e36;
+  color-scheme: dark;
 }
 @layer base {
   * { box-sizing: border-box; }
@@ -22,5 +42,21 @@
     line-height: 1.5;
   }
   button { font: inherit; touch-action: manipulation; }
-  :focus-visible { outline: 3px solid var(--berry); outline-offset: 3px; }
+  .theme-button {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .theme-button:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .theme-button .sun, [data-theme="dark"] .theme-button .moon { display: none; }
+  [data-theme="dark"] .theme-button .sun { display: inline; }
+  :focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
 }

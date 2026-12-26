@@ -7,7 +7,7 @@ export function CopyButton({ text, label, short = false, className }: { text: st
   return (
     <button
       type="button"
-      className={className ?? "min-h-11 rounded-full px-3 font-semibold text-berry hover:bg-berry/10"}
+      className={className ?? "min-h-11 rounded-full px-3 font-semibold text-rose hover:bg-rose/10"}
       aria-label={short ? label : undefined}
       onClick={async () => {
         try {

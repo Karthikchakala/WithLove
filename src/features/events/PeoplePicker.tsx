@@ -47,7 +47,7 @@ export function PeoplePicker({ people, many, selected, onSelect, newPerson, onNe
           <ul className="max-h-64 overflow-y-auto">
             {shown.map((p) => (
               <li key={p.id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 hover:bg-paper has-checked:bg-berry/5">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 hover:bg-paper has-checked:bg-rose/5">
                   <input type={many ? "checkbox" : "radio"} name="person" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} className="size-5 shrink-0 accent-berry" />
                   <span className="min-w-0 flex-1 truncate">{p.name}</span>
                   <span className="text-muted">Tier {p.tier}</span>
@@ -69,7 +69,7 @@ export function PeoplePicker({ people, many, selected, onSelect, newPerson, onNe
       ) : (
         <button type="button" className="btn-text" onClick={addNew}>Add someone new</button>
       )}
-      {errors.personIds && <p className="text-red-700">{errors.personIds}</p>}
+      {errors.personIds && <p className="text-danger">{errors.personIds}</p>}
     </fieldset>
   );
 }

@@ -115,7 +115,7 @@ function Ideas({ legend, names, chosen, onChoose }: { legend: string; names: rea
       <div className="flex flex-wrap gap-2">
         {names.map((name) => (
           <button key={name} type="button" aria-pressed={name === chosen} onClick={() => onChoose(name)}
-            className="min-h-11 rounded-full border border-line bg-white px-4 font-semibold hover:border-berry aria-pressed:border-berry aria-pressed:bg-berry aria-pressed:text-white">
+            className="min-h-11 rounded-full border border-line bg-surface px-4 font-semibold hover:border-rose aria-pressed:border-rose aria-pressed:bg-berry aria-pressed:text-white">
             {name}
           </button>
         ))}

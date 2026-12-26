@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Abril_Fatface, Figtree, Shadows_Into_Light } from "next/font/google";
 import type { ReactNode } from "react";
+import { ThemeSync } from "@/components/ThemeSync";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const display = Abril_Fatface({ weight: "400", subsets: ["latin"], variable: "--font-display" });
@@ -26,8 +28,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${script.variable} ${body.variable}`}>
-      <body>{children}</body>
+    <html lang="en" className={`${display.variable} ${script.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
+        <ThemeSync />
+        {children}
+      </body>
     </html>
   );
 }
