@@ -12,7 +12,7 @@ const STATUS: Record<CardStatus, { label: string; style: string }> = {
 
 export function StatusBadge({ status }: { status: CardStatus }) {
   const { label, style } = STATUS[status];
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${style}`}>{label}</span>;
+  return <span className={`status-badge inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${style}`}>{label}</span>;
 }
 
 const KIND_ART: Record<EventKind, { tint: string; path: string }> = {
@@ -27,7 +27,7 @@ const KIND_ART: Record<EventKind, { tint: string; path: string }> = {
 export function KindIcon({ kind, large = false }: { kind: EventKind; large?: boolean }) {
   const { tint, path } = KIND_ART[kind];
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl ${tint} ${large ? "size-12" : "size-10"}`}>
+    <span className={`kind-icon grid shrink-0 place-items-center rounded-xl ${tint} ${large ? "size-12" : "size-10"}`}>
       <svg viewBox="0 0 24 24" className={large ? "size-7" : "size-6"} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d={path} />
       </svg>

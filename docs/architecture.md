@@ -71,7 +71,8 @@ Drive copies are never touched.
 - **Links** work for anyone who has them, so tokens are random, pages are not indexed, and links can be revoked.
 - **Database** access is server-only, through a direct Postgres connection. RLS is on with no policies.
 - **One link per person**, even for festivals sent to many. The page of a shared event lists everyone's links.
-- **Memories are only stored.** They have no link, date or reminder, and `loadPublicCard` never returns one. The owner looks back at them through the preview.
+- **Memories are only stored.** They have no link, date or reminder, and `loadPublicCard` never returns one. The owner looks back at them through the preview. Their photos do join the photo booth on the birthday pages of everyone tagged (`PAGE_PHOTOS` in `events/data.ts`); their words never do.
+- **Everyone is saved once.** `0003_unique_people.sql` gives each person a permanent number (WL-001) and refuses a second person with the same name, phone, Instagram ID or email.
 - **Pausing a person** (`friends.archived_at`) stops their reminders, new events and links until they are resumed.
 - **Festivals start on the home page**, not on a person's profile. (`friends.tier` is no longer used.)
 - **Birth years stay on the server**; the page receives only the age.
@@ -87,5 +88,6 @@ Google Drive (original photos), Gemini (message drafts), iTunes Search (songs).
 
 Pages follow the device until the owner or a friend presses the sun or moon button; the choice is kept in that browser.
 `src/lib/theme.ts` sets `data-theme` on `<html>`, and both palettes are in `src/app/globals.css` and `src/app/admin/admin.css`.
+Home, People and Setup have a quieter look of their own in `src/app/admin/desk.css`, switched on by `DeskLook` for those addresses only.
 Use `--surface`, `--ink` and `--rose` (or `bg-surface`, `text-ink`, `text-rose`) rather than fixed colours. `--berry` is only for
 filled buttons. 3D scenes keep their own colours in both modes.

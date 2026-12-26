@@ -51,6 +51,8 @@ export async function updateCardAction(cardId: string, input: unknown): Promise<
   const saved = await attempt(async () => updateCard(await database(), id.parse(cardId), cardEdit.parse(input), today()));
   if ("errors" in saved) return saved;
   refreshAll();
+  // Untagging someone from a memory removes their copy, which may be the one that was open.
+  if (saved.value !== cardId) redirect(`/admin/cards/${saved.value}`);
   return { ok: true };
 }
 

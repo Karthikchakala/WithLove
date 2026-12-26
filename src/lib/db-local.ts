@@ -3,13 +3,22 @@ import { mkdir, readFile } from "node:fs/promises";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
 import type { Db } from "./db";
 
+const INIT = "supabase/migrations/0001_init.sql";
+const PEOPLE = "supabase/migrations/0003_unique_people.sql";
+/** Every table and rule, for a new database. */
+export const readSchema = async () => (await Promise.all([INIT, PEOPLE].map((path) => readFile(path, "utf8")))).join("\n");
+
 /** The same Postgres schema, running inside this process and saved to `.data/`. */
 export async function openLocalDatabase(directory = ".data"): Promise<Db> {
-  const schema = await readFile("supabase/migrations/0001_init.sql", "utf8");
+  const [schema, people] = await Promise.all([readFile(INIT, "utf8"), readFile(PEOPLE, "utf8")]);
   // A changed schema starts a fresh local database.
   const version = createHash("sha256").update(schema).digest("hex").slice(0, 8);
   await mkdir(directory, { recursive: true });
-  return wrapPglite(await prepare(new PGlite(`${directory}/db-${version}`), schema));
+  const db = await prepare(new PGlite(`${directory}/db-${version}`), `${schema}${people}`);
+  // Brings a local database made before this change up to date, keeping what's in it.
+  const { rows } = await db.query("select 1 from information_schema.columns where table_name = 'friends' and column_name = 'person_no'");
+  if (rows.length === 0) await db.exec(people);
+  return wrapPglite(db);
 }
 
 export async function prepare(db: PGlite, schema: string) {

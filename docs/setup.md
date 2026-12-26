@@ -32,7 +32,7 @@ The dashboard's **Setup** page shows the same checks. Restart `npm run dev` afte
 
 1. Create a project at https://supabase.com/dashboard. Choose the **Mumbai** region. Make the database password from
    letters and numbers only, and keep it.
-2. Open **SQL Editor**. Paste in all of `supabase/migrations/0001_init.sql` and run it. Do the same with `0002_photo_bucket.sql`.
+2. Open **SQL Editor**. Paste in all of `supabase/migrations/0001_init.sql` and run it. Do the same with `0002_photo_bucket.sql` and `0003_unique_people.sql`.
 3. **Project Settings → API Keys**: copy the publishable key to `SUPABASE_PUBLISHABLE_KEY` and the secret key to
    `SUPABASE_SECRET_KEY`. The project URL goes in `SUPABASE_URL`.
 4. **Connect → Transaction pooler**: copy the address to `DATABASE_URL` and put your database password in it.

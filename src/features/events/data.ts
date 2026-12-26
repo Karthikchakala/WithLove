@@ -81,7 +81,25 @@ export const listMemories = (db: Db, personId: string | null = null) =>
     [personId],
   );
 
-export type WishLink = Pick<CardSummary, "id" | "personName" | "status"> & { token: string; phone: string | null; instagram: string | null; email: string | null; paused: boolean };
+/**
+ * Every photo on page `c`, in order. A birthday's own come first, then those from each memory they are tagged in,
+ * oldest first. A photo in both shows once. SQL, so the page and the photo check can never disagree.
+ */
+export const PAGE_PHOTOS = `
+  select m.id, m.storage_path as path, m.width, m.height, min(p.rank) as rank
+  from (
+    select media_id, position::bigint as rank from card_media where card_id = c.id
+    union all
+    select cm.media_id, 1000 + row_number() over (order by mem.content->>'happenedOn' nulls last, mem.created_at, cm.position)
+    from cards mem join card_media cm on cm.card_id = mem.id
+    where c.event_kind = 'birthday' and mem.event_kind = 'memory' and mem.friend_id = c.friend_id
+  ) p join media m on m.id = p.media_id group by m.id`;
+
+/** The photos a birthday page gets from memories, without the ones chosen for it. */
+export const memoryPhotos = async (db: Db, cardId: string) =>
+  (await db.query<{ id: string }>(`select p.id from cards c cross join lateral (${PAGE_PHOTOS}) p where c.id = $1 and p.rank > 1000 order by p.rank`, [cardId])).map((p) => p.id);
+
+export type WishLink = Pick<CardSummary, "id" | "personId" | "personName" | "status"> & { token: string; phone: string | null; instagram: string | null; email: string | null; paused: boolean };
 
 /** Everyone's page for the same event and year as this one. */
 export const wishLinks = (db: Db, cardId: string) =>
@@ -195,7 +213,11 @@ function occurrence(date: { month: number; day: number; year: number | null } | 
 export function createEvent(db: Db, input: EventInput, today: string): Promise<string[]> {
   return db.transaction(async (tx) => {
     const people = [...new Set(input.personIds)];
-    if (input.newPerson) people.push(await addPerson(tx, input.newPerson));
+    if (input.newPerson) {
+      people.push(await addPerson(tx, input.newPerson).catch((error) => {
+        throw error instanceof FormProblem ? new FormProblem(`newPerson.${error.field}`, error.message) : error;
+      }));
+    }
 
     const { kind } = input;
     // A memory is only stored, so it has no sending date, reminders or extras.
@@ -264,18 +286,19 @@ async function explain<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-export function updateCard(db: Db, id: string, edit: CardEdit, today: string): Promise<void> {
+/** Returns the page to show next: the same one, unless its person was untagged from a memory. */
+export function updateCard(db: Db, id: string, edit: CardEdit, today: string): Promise<string> {
   return db.transaction(async (tx) => {
     const card = await getCard(tx, id);
     if (!card) throw new FormProblem("form", "This page no longer exists");
-    if (card.kind === "memory") return updateMemory(tx, card.eventId, edit);
+    if (card.kind === "memory") return updateMemory(tx, card, edit);
     const { date } = edit;
     if (!date && card.kind !== "letter") throw new FormProblem("date.day", "Add the date");
     if (date && !card.repeatsYearly && date.year === null) throw new FormProblem("date.year", "Add the year");
     if (date?.year && card.repeatsYearly && dateIn(date.year, date.month, date.day) > today) throw new FormProblem("date.year", "This year is in the future");
     if (card.kind === "letter" && !edit.message) throw new FormProblem("message", "Write the letter");
 
-    if (card.status !== "unfinished") checkComplete(card.kind, edit);
+    if (card.status !== "unfinished") checkComplete(card.kind, edit, (await memoryPhotos(tx, id)).length);
 
     const moved = date?.month !== (card.month ?? undefined) || date?.day !== (card.day ?? undefined)
       || (!card.repeatsYearly && (date?.year ?? null) !== card.startYear);
@@ -315,24 +338,40 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
       ),
     );
     await attachPhotos(tx, id, edit.photoIds);
+    return id;
   });
 }
 
 /** One memory, however many people were there, so every copy changes together. */
-async function updateMemory(tx: Db, eventId: string, edit: CardEdit) {
+async function updateMemory(tx: Db, card: CardDetail, edit: CardEdit): Promise<string> {
+  const { eventId } = card;
   if (edit.photoIds.length === 0) throw new FormProblem("photoIds", "Add at least one photo");
   await tx.query(`update events set title = $2 where id = $1`, [eventId, edit.title]);
   const content = contentOf({ message: edit.message, from: null, qualities: [] }, edit.happenedOn);
+  if (edit.personIds) {
+    const tagged = [...new Set(edit.personIds)];
+    if (tagged.length === 0) throw new FormProblem("personIds", "Choose at least one person");
+    const before = (await tx.query<{ id: string }>(`select friend_id as id from cards where event_id = $1`, [eventId])).map((p) => p.id);
+    for (const personId of tagged.filter((p) => !before.includes(p))) {
+      await tx.query(`insert into event_recipients (event_id, event_kind, friend_id) values ($1, 'memory', $2)`, [eventId, personId]);
+      await insertCard(tx, { eventId, kind: "memory", personId, occursOn: null, year: card.year, content });
+    }
+    for (const personId of before.filter((p) => !tagged.includes(p))) {
+      await tx.query(`delete from cards where event_id = $1 and friend_id = $2`, [eventId, personId]);
+      await tx.query(`delete from event_recipients where event_id = $1 and friend_id = $2`, [eventId, personId]);
+    }
+  }
   const copies = await tx.query<{ id: string }>(`update cards set content = $2 where event_id = $1 returning id`, [eventId, JSON.stringify(content)]);
   for (const copy of copies) await attachPhotos(tx, copy.id, edit.photoIds);
+  return copies.some((c) => c.id === card.id) ? card.id : copies[0]!.id;
 }
 
 /** A birthday is its letter, photos and song. It can be saved without them, but not shared. */
-function checkComplete(kind: EventKind, page: { message?: string | null; photoIds: string[]; track: Track | null }) {
+function checkComplete(kind: EventKind, page: { message?: string | null; photoIds: string[]; track: Track | null }, fromMemories: number) {
   if (kind !== "birthday") return;
   const missing = [
     !page.message && (["message", "a letter"] as const),
-    page.photoIds.length === 0 && (["photoIds", "at least one photo"] as const),
+    page.photoIds.length + fromMemories === 0 && (["photoIds", "at least one photo"] as const),
     !page.track && (["track", "a song"] as const),
   ].filter((part) => part !== false);
   if (missing.length === 0) return;
@@ -344,7 +383,7 @@ export async function setStatus(db: Db, id: string, status: "draft" | "ready" | 
   const card = await getCard(db, id);
   if (!card) throw new FormProblem("form", "This page no longer exists");
   if (card.kind === "memory") throw new FormProblem("form", "Memories are kept here and never sent");
-  if (status !== "draft") checkComplete(card.kind, { message: card.content.message, photoIds: card.photoIds, track: card.track });
+  if (status !== "draft") checkComplete(card.kind, { message: card.content.message, photoIds: card.photoIds, track: card.track }, (await memoryPhotos(db, id)).length);
   await db.query(
     // The 24 hours start when the link is switched on. Marking it forwarded, or not, doesn't restart them.
     `update cards c set status = $2::card_status, forwarded_at = case when $2 = 'forwarded' then now() end,

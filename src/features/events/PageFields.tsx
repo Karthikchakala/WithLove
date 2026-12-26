@@ -45,6 +45,8 @@ type Props = {
   /** Which optional services are set up. */
   services: Services;
   subject: Omit<DraftSubject, "kind">;
+  /** Photos a birthday already gets from memories. */
+  memoryPhotos?: string[];
 };
 export type Services = { ai: boolean; drive: boolean };
 
@@ -54,7 +56,7 @@ const NEEDED = "Needed before you can share the link.";
 const BEST_MATCH = { label: "Best match", hint: "Picks the 3D scene made for the occasion." };
 
 /** The part every category shares: words, photos, song and when to remind you. A memory is only its photos and words. */
-export function PageFields({ kind, value, onChange, onBusy, errors, templates, services, subject }: Props) {
+export function PageFields({ kind, value, onChange, onBusy, errors, templates, services, subject, memoryPhotos = [] }: Props) {
   const set = <K extends keyof PageDraft>(key: K, next: PageDraft[K]) => onChange((d) => ({ ...d, [key]: next }));
   const letter = kind === "letter";
   const birthday = kind === "birthday";
@@ -63,7 +65,7 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
     return (
       <>
         <Group legend="Photos" error={errors.photoIds}>{photos}</Group>
-        <Field label="What happened (optional)" hint="Only you can see this" error={errors.message}>
+        <Field label="What happened (optional)" hint="Only you can see these words" error={errors.message}>
           {(p) => <textarea {...p} className="input" rows={5} value={value.message} onChange={(e) => set("message", e.target.value)} />}
         </Field>
       </>
@@ -83,8 +85,17 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
       <Field label="Signed as (optional)" hint="Your name as they'll see it" error={errors.from}>
         {(p) => <input {...p} className="input" value={value.from} onChange={(e) => set("from", e.target.value)} />}
       </Field>
-      <Group legend={birthday ? "Photos" : "Photos (optional)"} hint={birthday ? `Printed one by one in a photo booth. ${NEEDED}` : undefined} error={errors.photoIds}>
+      <Group legend={birthday ? "Photos" : "Photos (optional)"} hint={birthday ? "Printed one by one in a photo booth. Photos from memories you've tagged them in are added by themselves. At least one is needed before you can share the link." : undefined} error={errors.photoIds}>
         {photos}
+        {memoryPhotos.length > 0 && (
+          <div className="mt-3">
+            <p className="mb-2 text-muted">{memoryPhotos.length === 1 ? "1 photo" : `${memoryPhotos.length} photos`} from memories will be there too:</p>
+            <ul className="flex flex-wrap gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {memoryPhotos.map((id) => <li key={id}><img src={`/admin/api/photos/${id}`} alt="" loading="lazy" className="size-16 rounded-lg bg-paper object-cover" /></li>)}
+            </ul>
+          </div>
+        )}
       </Group>
       <Group legend={birthday ? "Song" : "Song (optional)"} hint={`Plays a 30-second preview.${birthday ? ` ${NEEDED}` : ""}`} error={errors.track}>
         <SongPicker value={value.track} onChange={(track) => set("track", track)} />

@@ -38,12 +38,12 @@ export default async function Page({ params, searchParams }: Props) {
       <PageTitle action={saved.length + memories.length > 0 && <a href="#saved" className="btn-text">See saved {info.label.toLowerCase()}</a>}>
         New {info.one.toLowerCase()}
       </PageTitle>
-      {isMemory && <p className="-mt-3 mb-6 text-muted">Kept here for you. Memories are never sent, and no one else can open them.</p>}
+      {isMemory && <p className="-mt-3 mb-6 text-muted">Kept here for you, and never sent. The photos also show in the photo booth on the birthday of everyone you tag.</p>}
       <div className="max-w-2xl">
         <EventForm
           key={`${kind} ${festival ?? ""}`}
           kind={kind}
-          people={people.filter((p) => !withBirthday.has(p.id)).map(({ id, name }) => ({ id, name }))}
+          people={people.filter((p) => !withBirthday.has(p.id)).map(({ id, name, key }) => ({ id, name, key }))}
           startWith={people.some((p) => p.id === person) ? person : undefined}
           festival={kind === "festival" ? FESTIVALS.find((f) => f.id === festival)?.name : undefined}
           templates={availableTemplates(kind)}

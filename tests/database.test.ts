@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readSchema } from "@/lib/db-local";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -27,7 +27,7 @@ const event = (kind: string, fields: Event) => {
 
 beforeAll(async () => {
   await db.exec("create role anon; create role authenticated;");
-  await db.exec(await readFile("supabase/migrations/0001_init.sql", "utf8"));
+  await db.exec(await readSchema());
   friend = await id("insert into friends (name) values ('Test Friend')");
   birthday = await event("birthday", { month: 2, day: 29, repeats_yearly: true, friend_id: friend });
 });

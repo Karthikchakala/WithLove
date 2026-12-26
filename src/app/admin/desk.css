@@ -1,0 +1,78 @@
+/*
+ * "Quiet desk": the look of Home, People and Setup. Nothing here applies unless DeskLook marks the page.
+ * These rules are outside Tailwind's layers, so they win over its classes.
+ */
+:root:has([data-desk="true"]) {
+  --color-paper: #fff;
+  --color-surface: #f7f7f5;
+  --color-ink: #1f2328;
+  --color-muted: #636a72;
+  --color-line: #e7e7e4;
+  --color-berry: #3b5b8c;
+  --color-berry-deep: #2f4a74;
+  --color-rose: #3b5b8c;
+  --color-rose-deep: #2f4a74;
+  --color-danger: #a33b2e;
+  --color-good: #2f6b4a;
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --rose: var(--color-rose);
+}
+:root[data-theme="dark"]:has([data-desk="true"]) {
+  --color-paper: #191a1c;
+  --color-surface: #222326;
+  --color-ink: #ecedee;
+  --color-muted: #a0a5ab;
+  --color-line: #313337;
+  /* Filled buttons stay deep enough for white words; links are the lighter blue. */
+  --color-berry: #4267a3;
+  --color-berry-deep: #38588c;
+  --color-rose: #8fb0e0;
+  --color-rose-deep: #aac4ea;
+  --color-danger: #eb9d92;
+  --color-good: #8cc7a5;
+}
+
+[data-desk="true"] {
+  --font-title: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 0.9375rem;
+
+  & .test-banner { background: var(--color-surface); color: var(--color-muted); border-bottom: 1px solid var(--color-line); font-size: 0.8125rem; padding-block: 0.25rem; }
+  & header { background: var(--color-paper); backdrop-filter: none; }
+  & header nav a[aria-current="page"] { background: var(--color-surface); color: var(--color-ink); }
+  & header nav a:not(.btn-primary) { border-radius: 6px; font-weight: 500; }
+  & footer { font-size: 0.8125rem; }
+
+  & h1 { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; }
+  & main h2:not(dialog *) { margin-bottom: 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+  & :where(b, .font-bold, .font-semibold):not(dialog *) { font-weight: 500; }
+
+  & :is(.btn-primary, .btn-quiet, .btn) { border-radius: 6px; padding-inline: 0.875rem; font-size: 0.875rem; font-weight: 500; }
+  & .btn-quiet { background: transparent; }
+  & .btn-quiet:hover { background: var(--color-surface); border-color: var(--color-line); }
+  & .btn.bg-red-700 { background: #a33b2e; }
+  & .btn.bg-red-700:hover { background: #8b3025; }
+  & .btn-text { font-weight: 500; }
+
+  & .panel { border-radius: 8px; background: transparent; }
+  & .lift:hover { box-shadow: none; }
+  /* Lists are ruled rows, not boxes. */
+  & ul.panel { border-width: 1px 0; border-radius: 0; }
+  & ul.panel > li > a { padding: 0.625rem 0.5rem; }
+  & .row { transition: background-color 0.15s; }
+  & :is(ul.panel > li > a, .row):hover { background: var(--color-surface); }
+
+  & .kind-icon { width: 2rem; height: 2rem; border-radius: 6px; background: var(--color-surface); color: var(--color-muted); }
+  & .kind-icon svg { width: 1.125rem; height: 1.125rem; }
+  & .status-badge { padding: 0; background: none; font-size: 0.8125rem; font-weight: 500; }
+  :root[data-theme="dark"] & .status-badge { filter: saturate(0.55); }
+
+  /* Tighter with a mouse. Fingers keep the full 44px. */
+  @media (min-width: 40rem) and (pointer: fine) {
+    & :is(.btn-primary, .btn-quiet, .btn, .btn-text, .compact) { min-height: 2.125rem; }
+    & header nav a:not([aria-label]) { min-height: 2rem; padding-inline: 0.75rem; }
+    & .btn-primary { padding-block: 0.25rem; }
+    & header nav .btn-primary { height: 2.125rem; }
+  }
+}

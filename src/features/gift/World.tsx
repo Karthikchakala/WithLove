@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Party } from "@/components/Party";
 import type { QualitySettings } from "@/features/stage/quality";
 import type { Template } from "@/templates/registry";
 import type { Gift } from "./content";
@@ -53,7 +54,9 @@ export function World({ template, gift, heading: words, notes = [], spell = null
   const next = gift.message ? { id: "message", label: "Read your message" } : gift.photos.length > 0 ? { id: "photos", label: "See your photos" } : null;
   return (
     <main className={styles.world}>
+      <Party pinned />
       <section ref={scene} className={styles.scene} data-text={template.sky?.text} data-flat={!quality} style={{ background: template.sky?.background }}>
+        <Party />
         {quality && (
           <div className={styles.canvas}>
             <Gift3D templateId={template.id} photos={gift.photos} spell={spell ?? gift.name} quality={quality} measure={settled} onGiveUp={onGiveUp} onReady={() => setReady(true)} />

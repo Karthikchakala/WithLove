@@ -7,11 +7,22 @@ import { useLeaveWarning } from "@/components/useLeaveWarning";
 import type { FormErrors } from "@/lib/forms";
 import { reach } from "@/lib/reach";
 import type { CardDetail } from "./data";
-import { DATE_TEXT } from "./EventForm";
+import { DATE_TEXT, TAG_PEOPLE } from "./EventForm";
+import { PeoplePicker } from "./PeoplePicker";
 import { PageFields, readPage, type PageDraft, type Services } from "./PageFields";
 import type { TemplateChoice } from "@/templates/registry";
 
-export function CardEditForm({ card, templates, services }: { card: CardDetail; templates: TemplateChoice[]; services: Services }) {
+type Props = {
+  card: CardDetail;
+  templates: TemplateChoice[];
+  services: Services;
+  /** Who can be tagged in this memory, and who already is. */
+  tags?: { people: { id: string; name: string; key: string }[]; tagged: string[] };
+  memoryPhotos?: string[];
+};
+
+export function CardEditForm({ card, templates, services, tags, memoryPhotos }: Props) {
+  const [tagged, setTagged] = useState(tags?.tagged ?? []);
   const [title, setTitle] = useState(card.title);
   const [partnerName, setPartnerName] = useState(card.partnerName ?? "");
   const [date, setDate] = useState(
@@ -36,7 +47,7 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
   const [uploading, setUploading] = useState(false);
   const [saving, startSaving] = useTransition();
   // Compared as a whole, so changing a photo, song or scene counts as much as typing.
-  const current = JSON.stringify([title, partnerName, date, happenedOn, page]);
+  const current = JSON.stringify([title, partnerName, date, happenedOn, page, [...tagged].sort()]);
   const [stored, setStored] = useState({ text: current, justNow: false });
   const changed = current !== stored.text;
   useLeaveWarning(changed && !saving);
@@ -49,13 +60,16 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
       onSubmit={(e) => {
         e.preventDefault();
         startSaving(async () => {
-          const reply = await reach(() => updateCardAction(card.id, { title, partnerName, date: readDate(date, dateText === null || card.kind === "letter"), happenedOn: readDate(happenedOn, true), ...readPage(page) }));
+          const reply = await reach(() => updateCardAction(card.id, { title, partnerName, date: readDate(date, dateText === null || card.kind === "letter"), happenedOn: readDate(happenedOn, true), ...(tags && { personIds: tagged }), ...readPage(page) }));
+          // Nothing comes back when the page moved on to another copy.
+          if ("value" in reply && !reply.value) return;
           const result = "failed" in reply ? { errors: { form: reply.failed } } : reply.value;
           setErrors("errors" in result ? result.errors : {});
           if (!("errors" in result)) setStored({ text: current, justNow: true });
         });
       }}
     >
+      {tags && <PeoplePicker people={tags.people} many legend={TAG_PEOPLE} selected={tagged} onSelect={setTagged} errors={errors} />}
       {card.kind !== "birthday" && (
         <Field label="Title" error={errors.title}>{(p) => <input {...p} className="input" value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
       )}
@@ -64,7 +78,7 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
       )}
       {card.kind === "memory" && <DateField legend="When it happened (optional)" name="happenedOn" value={happenedOn} onChange={setHappenedOn} errors={errors} />}
       {dateText && <DateField legend={dateText.legend} name="date" value={date} onChange={setDate} errors={errors} hint={dateText.hint} yearLabel={dateText.year} />}
-      <PageFields kind={card.kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} services={services}
+      <PageFields memoryPhotos={memoryPhotos} kind={card.kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} services={services}
         subject={{ title, partnerName, cardId: card.id, personId: card.personId, newName: null, turning: card.turning }} />
       {card.sharedWith > 1 && card.kind !== "memory" && (
         <p className="text-muted">This event is for {card.sharedWith} people. Title, dates and reminders change for everyone; the message, photos and song change only here.</p>

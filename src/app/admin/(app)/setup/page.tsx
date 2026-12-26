@@ -15,9 +15,9 @@ import { siteUrl } from "@/lib/site";
 export const metadata: Metadata = { title: "Setup" };
 
 const LOOK: Record<CheckState, { label: string; style: string }> = {
-  working: { label: "Working", style: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200" },
-  off: { label: "Not set up", style: "bg-stone-200 text-stone-800 dark:bg-white/10 dark:text-stone-200" },
-  problem: { label: "Needs fixing", style: "bg-red-100 text-red-900 dark:bg-red-400/20 dark:text-red-200" },
+  working: { label: "Working", style: "text-good" },
+  off: { label: "Not set up", style: "text-muted" },
+  problem: { label: "Needs fixing", style: "text-danger" },
 };
 
 export default async function Page() {
@@ -42,7 +42,7 @@ export default async function Page() {
         {reminders.length === 0 ? <Empty>No reminders sent yet.</Empty> : (
           <ul className="panel divide-y divide-line">
             {reminders.map((r) => (
-              <li key={`${r.cardId}${r.daysBefore}`} className="flex flex-wrap items-baseline justify-between gap-x-4 px-5 py-3">
+              <li key={`${r.cardId}${r.daysBefore}`} className="flex flex-wrap items-baseline justify-between gap-x-4 px-2 py-2.5">
                 <Link href={`/admin/cards/${r.cardId}`} className="font-semibold hover:text-rose hover:underline">{r.personName}, {r.title}</Link>
                 <span className="text-muted">
                   {r.daysBefore ? "Day before" : "On the day"} · {r.sent ? "Sent" : r.error ? "Failed" : "Sending"}{" "}
@@ -56,7 +56,7 @@ export default async function Page() {
 
       <section className="mt-12">
         <SectionTitle>Original photos</SectionTitle>
-        <div className="panel space-y-3 p-5">
+        <div className="space-y-3 border-y border-line px-2 py-4">
           <p>{photos.originals} of {photos.photos} photos have a full-size copy in your Google Drive, in a folder called WithLove originals.</p>
           {driveCanConnect() ? (
             <a href="/admin/api/drive/connect" className="btn-quiet">Connect Google Drive</a>
@@ -74,10 +74,10 @@ async function Checks() {
   return (
     <ul className="panel divide-y divide-line">
       {checks.map((check) => (
-        <li key={check.id} className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-center">
-          <span className="min-w-0"><b className="block">{check.name}</b><span className="block text-muted">{check.use}</span></span>
+        <li key={check.id} className="grid gap-x-6 gap-y-1 px-2 py-3 sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-center">
+          <span className="min-w-0"><b className="block">{check.name}</b><span className="block text-sm text-muted">{check.use}</span></span>
           <span className="min-w-0 break-words">{check.message}</span>
-          <span className={`w-fit rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${LOOK[check.state].style}`}>{LOOK[check.state].label}</span>
+          <span className={`w-fit text-sm font-semibold whitespace-nowrap ${LOOK[check.state].style}`}>{LOOK[check.state].label}</span>
         </li>
       ))}
     </ul>

@@ -3,6 +3,8 @@
   background: radial-gradient(90% 60% at 50% 100%, var(--blush), transparent), var(--cream);
 }
 
+.desk { isolation: isolate; }
+
 /* The sealed envelope */
 .table > h1, .table > p { position: relative; }
 .table {

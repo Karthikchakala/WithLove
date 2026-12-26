@@ -1,0 +1,30 @@
+/* Only transform and opacity move, so phones can do all of this without redrawing the page. */
+.party { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* Mirrored, so it never repeats the scene above it as they scroll past each other. */
+.party[data-pinned="true"] { position: fixed; z-index: -1; transform: scaleX(-1); }
+.rise, .fall { position: absolute; opacity: var(--faint); animation: rise linear infinite; will-change: transform; }
+.rise { top: 100%; }
+.fall { bottom: 100%; animation-name: fall; }
+/* On a phone these pass right behind the words. */
+@media (max-width: 40rem) { .party [data-middle="true"] { opacity: calc(var(--faint) * 0.45); } }
+@keyframes rise { to { transform: translateY(calc(-100vh - 14rem)); } }
+@keyframes fall { to { transform: translateY(calc(100vh + 6rem)); } }
+.sway { display: block; width: 100%; transform-origin: 50% 25%; animation: sway ease-in-out infinite alternate; }
+@keyframes sway { from { transform: translateX(-0.7rem) rotate(-7deg); } to { transform: translateX(0.7rem) rotate(7deg); } }
+/* Turns over as it drops, like real paper. */
+.paper { display: block; border-radius: 2px; animation: flutter ease-in-out infinite alternate; }
+@keyframes flutter { from { transform: translateX(-1.1rem) rotate(-35deg) rotateX(0); } to { transform: translateX(1.1rem) rotate(50deg) rotateX(320deg); } }
+/* Crosses now and then, and waits off screen in between. */
+.plane { position: absolute; top: 24%; left: 0; width: 6.5rem; opacity: 0.8; transform: translateX(-8rem); animation: fly 26s 3s linear infinite; }
+@keyframes fly {
+  0% { transform: translate(-8rem, 5rem) rotate(-4deg); }
+  15% { transform: translate(30vw, 0) rotate(-9deg); }
+  30% { transform: translate(65vw, 1.5rem) rotate(3deg); }
+  45%, 100% { transform: translate(calc(100vw + 2rem), -5rem) rotate(-12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise, .fall, .sway, .paper, .plane { animation: none; }
+  .rise { transform: translateY(calc(var(--at) * -100vh)); }
+  .fall { transform: translateY(calc(var(--at) * 100vh)); }
+  .plane { display: none; }
+}

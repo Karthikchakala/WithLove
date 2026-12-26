@@ -5,8 +5,10 @@ import { requireOwner } from "@/lib/auth";
 import { LOCAL_TEST_MODE } from "@/lib/config";
 import { signOutAction } from "../actions";
 import "../admin.css";
+import "../desk.css";
 import { LogoMark, Wordmark } from "@/components/Brand";
 import { ThemeButton } from "@/components/ThemeButton";
+import { DeskLook } from "./DeskLook";
 import { NavLink } from "./NavLink";
 
 export const metadata: Metadata = { title: { default: "Dashboard | WithLove", template: "%s | WithLove" } };
@@ -14,9 +16,9 @@ export const metadata: Metadata = { title: { default: "Dashboard | WithLove", te
 export default async function Layout({ children }: { children: ReactNode }) {
   await requireOwner();
   return (
-    <>
+    <DeskLook>
       {LOCAL_TEST_MODE && (
-        <p className="bg-[#34203f] px-4 py-2 text-center text-white">Local test mode. Data stays on this computer.</p>
+        <p className="test-banner bg-[#34203f] px-4 py-2 text-center text-white">Local test mode. Data stays on this computer.</p>
       )}
       <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
         <nav className="mx-auto flex max-w-5xl items-center gap-0.5 px-3 py-2 sm:gap-1 sm:px-6">
@@ -44,6 +46,6 @@ export default async function Layout({ children }: { children: ReactNode }) {
           </form>
         )}
       </footer>
-    </>
+    </DeskLook>
   );
 }

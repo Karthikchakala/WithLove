@@ -34,12 +34,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <PageTitle action={<Link href={`/admin/people/${id}/edit`} className="btn-quiet">Edit details</Link>}>{person.name}</PageTitle>
-      {(person.nickname || person.paused) && (
-        <p className="-mt-4 mb-8 text-muted">
-          {person.nickname && <>You call them {person.nickname}. </>}
-          {person.paused && <>Paused, so they get no reminders and their links don't open.</>}
-        </p>
-      )}
+      <p className="-mt-4 mb-8 text-muted">
+        {person.key}.{" "}
+        {person.nickname && <>You call them {person.nickname}. </>}
+        {person.paused && <>Paused, so they get no reminders and their links don't open.</>}
+      </p>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-10">

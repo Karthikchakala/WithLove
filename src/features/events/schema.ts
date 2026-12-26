@@ -7,7 +7,7 @@ import { optional, text } from "@/lib/forms";
 export const EVENT_KINDS = [
   { id: "birthday", label: "Birthdays", one: "Birthday", hint: "A letter, photos, a song, then a cake to blow out" },
   { id: "letter", label: "Letters", one: "Letter", hint: "Something to say, sealed in an envelope" },
-  { id: "memory", label: "Memories", one: "Memory", hint: "Photos and words kept here, only for you" },
+  { id: "memory", label: "Memories", one: "Memory", hint: "Photos and words to keep. The photos join their birthday" },
   { id: "festival", label: "Festivals", one: "Festival", hint: "One wish for everyone you choose, each with their own link" },
   { id: "anniversary", label: "Anniversaries", one: "Anniversary", hint: "A couple, and the day it began" },
   { id: "other", label: "Others", one: "Event", hint: "Farewells, first jobs, any special day" },
@@ -92,6 +92,8 @@ export const cardEdit = z.strictObject({
   date: date.nullable().default(null),
   happenedOn: optionalDate,
   partnerName: optional(text(120)),
+  /** Everyone tagged in a memory. Left out for everything else. */
+  personIds: z.array(z.uuid()).optional(),
   ...page,
   ...settings,
 });

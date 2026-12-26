@@ -4,15 +4,16 @@ import { useState } from "react";
 import { NEW_PERSON, PersonFields, type PersonDraft } from "@/features/people/PersonForm";
 import type { FormErrors } from "@/lib/forms";
 
-type Choice = { id: string; name: string };
+type Choice = { id: string; name: string; key: string };
 type Props = {
   people: Choice[];
   many: boolean;
   legend: string;
   selected: string[];
   onSelect: (ids: string[]) => void;
-  newPerson: PersonDraft | null;
-  onNewPerson: (p: PersonDraft | null) => void;
+  /** Left out where only people already saved can be chosen. */
+  newPerson?: PersonDraft | null;
+  onNewPerson?: (p: PersonDraft | null) => void;
   errors: FormErrors;
 };
 
@@ -22,11 +23,11 @@ export function PeoplePicker({ people, many, legend, selected, onSelect, newPers
   const toggle = (id: string) => {
     if (many) return onSelect(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
     onSelect([id]);
-    onNewPerson(null);
+    onNewPerson?.(null);
   };
   const addNew = () => {
     if (!many) onSelect([]);
-    onNewPerson(NEW_PERSON);
+    onNewPerson?.(NEW_PERSON);
   };
 
   return (
@@ -47,6 +48,7 @@ export function PeoplePicker({ people, many, legend, selected, onSelect, newPers
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 hover:bg-paper has-checked:bg-rose/5">
                   <input type={many ? "checkbox" : "radio"} name="person" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} className="size-5 shrink-0 accent-berry" />
                   <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  <span className="shrink-0 text-sm text-muted">{p.key}</span>
                 </label>
               </li>
             ))}
@@ -54,7 +56,7 @@ export function PeoplePicker({ people, many, legend, selected, onSelect, newPers
           </ul>
         </div>
       )}
-      {newPerson ? (
+      {onNewPerson && (newPerson ? (
         <div className="panel mt-3 space-y-5 p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <b>Someone new</b>
@@ -64,7 +66,7 @@ export function PeoplePicker({ people, many, legend, selected, onSelect, newPers
         </div>
       ) : (
         <button type="button" className="btn-text" onClick={addNew}>Add someone new</button>
-      )}
+      ))}
       {errors.personIds && <p data-problem className="text-danger">{errors.personIds}</p>}
     </fieldset>
   );

@@ -5,10 +5,10 @@ import { z } from "zod";
 import { KindIcon, PageTitle, SectionTitle, StatusBadge } from "@/components/ui";
 import { CardActions, DeleteEventButton } from "@/features/events/CardActions";
 import { CardEditForm } from "@/features/events/CardEditForm";
-import { getCard, wishLinks } from "@/features/events/data";
+import { getCard, memoryPhotos, wishLinks } from "@/features/events/data";
 import { WishLinks } from "@/features/events/WishLinks";
 import { describeCard } from "@/features/events/describe";
-import { getPerson } from "@/features/people/data";
+import { getPerson, listPeople } from "@/features/people/data";
 import { ContactDetails } from "@/features/people/ProfileParts";
 import { aiIsSetUp } from "@/features/drafts/gemini";
 import { requireOwner } from "@/lib/auth";
@@ -29,14 +29,17 @@ export default async function Page({ params, searchParams }: Props) {
   const card = z.uuid().safeParse(id).success ? await getCard(db, id) : null;
   if (!card) notFound();
   const person = await getPerson(db, card.personId);
-  const editor = <CardEditForm key={card.id} card={card} templates={availableTemplates(card.kind)} services={{ ai: aiIsSetUp(), drive: driveIsSetUp() }} />;
+  const form = { card, templates: availableTemplates(card.kind), services: { ai: aiIsSetUp(), drive: driveIsSetUp() } };
 
   if (card.kind === "memory") {
+    const [there, active, paused] = await Promise.all([wishLinks(db, id), listPeople(db), listPeople(db, true)]);
+    const tagged = there.map((l) => l.personId);
+    const people = [...active, ...paused.filter((p) => tagged.includes(p.id))].map(({ id, name, key }) => ({ id, name, key }));
     return (
       <div className="max-w-2xl">
         <PageTitle back={<Link href="/admin/events/memory" className="btn-text">Memories</Link>} action={<a href={`/admin/cards/${id}/preview`} target="_blank" className="btn-quiet">Look back</a>}>{card.title}</PageTitle>
-        <p className="-mt-3 mb-8 text-muted">With {(await wishLinks(db, id)).map((l) => l.personName).join(", ")}. Only you can see this.</p>
-        {editor}
+        <p className="-mt-3 mb-8 text-muted">With {there.map((l) => l.personName).join(", ")}. The words stay with you. The photos also show in the photo booth on their birthdays.</p>
+        <CardEditForm key={card.id} {...form} tags={{ people, tagged }} />
         <div className="mt-10"><DeleteEventButton cardId={card.id} sharedWith={card.sharedWith} memory /></div>
       </div>
     );
@@ -94,7 +97,7 @@ export default async function Page({ params, searchParams }: Props) {
         </aside>
         <section>
           <SectionTitle>{links.length > 1 ? `What's on ${card.personName}'s page` : "What's on the page"}</SectionTitle>
-          {editor}
+          <CardEditForm key={card.id} {...form} memoryPhotos={card.kind === "birthday" ? await memoryPhotos(db, id) : undefined} />
         </section>
       </div>
     </>

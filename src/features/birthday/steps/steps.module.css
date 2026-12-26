@@ -8,7 +8,7 @@
 @keyframes enter { from { opacity: 0; } }
 
 .mark { position: absolute; z-index: 4; left: max(0.9rem, env(safe-area-inset-left)); top: max(0.7rem, env(safe-area-inset-top)); display: grid; justify-items: center; pointer-events: none; }
-.mark b { margin-top: -0.5rem; color: #9a68dd; font: 800 1.15rem/1 var(--font-body), sans-serif; text-shadow: 0 1px 0 #fff, 0 2px 3px rgb(80 30 110 / 0.4); }
+.mark b { margin-top: 0.2rem; color: var(--rose); font: 800 1rem/1 var(--font-body), sans-serif; }
 .sound { position: absolute; z-index: 7; right: max(0.9rem, env(safe-area-inset-right)); top: max(0.7rem, env(safe-area-inset-top)); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--rose); box-shadow: 0 3px 10px rgb(90 30 60 / 0.18); cursor: pointer; }
 
 .nav { position: relative; z-index: 3; display: grid; grid-template-columns: 2.9rem 1fr 2.2rem 2.9rem; align-items: center; gap: 0.5rem; width: min(calc(100% - 1.4rem), 28rem); margin: 0.5rem auto max(0.8rem, env(safe-area-inset-bottom)); padding: 0.4rem; border-radius: 2.5rem; background: var(--surface); box-shadow: 0 8px 26px rgb(90 30 60 / 0.16); }

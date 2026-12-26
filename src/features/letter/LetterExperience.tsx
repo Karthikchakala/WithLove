@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Backdrop } from "@/components/Backdrop";
+import { Party } from "@/components/Party";
 import type { Gift } from "@/features/gift/content";
 import { Closing } from "@/features/gift/Closing";
 import { Gallery } from "@/features/gift/Gallery";
@@ -64,6 +65,7 @@ export function LetterExperience({ card, onBegin }: { card: LetterCard; onBegin?
 
   return (
     <main className={styles.desk}>
+      <Party pinned />
       {card.track && (
         <div className={styles.music}>
           <SongPlayer track={card.track} song={song} />

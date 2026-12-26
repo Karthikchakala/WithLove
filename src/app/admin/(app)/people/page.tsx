@@ -15,31 +15,36 @@ export default async function Page() {
   return (
     <>
       <PageTitle action={<Link href="/admin/people/new" className="btn-primary">Add person</Link>}>People</PageTitle>
-      {active.length > 0 ? <PeopleGrid people={active} /> : (
+      {active.length > 0 ? <PeopleRows people={active} /> : (
         <Empty>{paused.length > 0 ? "Everyone is paused." : "No one here yet. Add a friend once, then link any number of events to them."}</Empty>
       )}
       {paused.length > 0 && (
         <section className="mt-10">
           <SectionTitle>Paused</SectionTitle>
-          <p className="-mt-2 mb-3 text-muted">No reminders, no new events, and their links don't open. Everything is kept for when you resume them.</p>
-          <PeopleGrid people={paused} />
+          <p className="-mt-1 mb-3 text-muted">No reminders, no new events, and their links don't open. Everything is kept for when you resume them.</p>
+          <PeopleRows people={paused} />
         </section>
       )}
     </>
   );
 }
 
-function PeopleGrid({ people }: { people: Awaited<ReturnType<typeof listPeople>> }) {
+function PeopleRows({ people }: { people: Awaited<ReturnType<typeof listPeople>> }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="border-t border-line">
       {people.map((p) => (
-        <li key={p.id} className="panel min-w-0 px-5 pt-4 pb-2">
-          <Link href={`/admin/people/${p.id}`} className="block hover:text-rose">
-            <span className="block truncate text-lg font-bold">{p.name}</span>
-            <span className="block truncate text-muted">{p.phone ?? `@${p.instagram}`}</span>
-            <span className="block text-muted">{p.events === 0 ? "No events yet" : p.events === 1 ? "1 event" : `${p.events} events`}</span>
+        <li key={p.id} className="row flex flex-wrap items-center gap-x-6 border-b border-line px-2 py-1.5">
+          <Link href={`/admin/people/${p.id}`} className="grid min-w-0 flex-1 basis-60 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 py-1 hover:text-rose sm:grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_6rem]">
+            <span className="truncate font-bold">{p.name}</span>
+            <span className="text-right text-sm text-muted tabular-nums sm:text-left">{p.key}</span>
+            <span className="truncate text-muted">{p.phone ?? `@${p.instagram}`}</span>
+            <span className="text-right text-muted sm:text-left">{p.events === 0 ? "No events" : p.events === 1 ? "1 event" : `${p.events} events`}</span>
           </Link>
-          <PersonActions person={{ id: p.id, name: p.name, paused: p.paused }} />
+          {/* The same width for Pause and Resume, so the columns line up. */}
+          <div className="flex flex-wrap items-center gap-x-5 sm:min-w-44">
+            <Link href={`/admin/people/${p.id}/edit`} className="btn-text" aria-label={`Edit ${p.name}`}>Edit</Link>
+            <PersonActions person={{ id: p.id, name: p.name, paused: p.paused }} />
+          </div>
         </li>
       ))}
     </ul>

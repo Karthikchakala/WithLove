@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftInput, draftRequest, saveDrafts } from "@/features/drafts/data";
@@ -6,12 +5,12 @@ import { draftBody, inRightLetters, readDrafts } from "@/features/drafts/gemini"
 import { cleanUpPhotos } from "@/features/events/cleanUp";
 import * as events from "@/features/events/data";
 import { eventInput } from "@/features/events/schema";
-import { addNote, addPerson, deletePerson, listPeople, setPaused } from "@/features/people/data";
+import { addNote, addPerson, deletePerson, listPeople, setPaused, updatePerson } from "@/features/people/data";
 import { personInput } from "@/features/people/schema";
 import { recentReminders, runReminders, slotAt } from "@/features/reminders/data";
 import { checkSetup } from "@/features/setup/checks";
 import type { Db } from "@/lib/db";
-import { prepare, wrapPglite } from "@/lib/db-local";
+import { prepare, readSchema, wrapPglite } from "@/lib/db-local";
 import type { Mail } from "@/lib/mail";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn(async () => new Headers({ host: "localhost:3000" })) }));
@@ -19,7 +18,8 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn(async () => ne
 let db: Db;
 const SITE = "https://example.test";
 const at = (date: string, time: string) => new Date(`${date}T${time}:00+05:30`);
-const person = (name: string, extra: object = {}) => addPerson(db, personInput.parse({ name, phone: "9876543210", ...extra }));
+let phones = 9_000_000_000;
+const person = (name: string, extra: object = {}) => addPerson(db, personInput.parse({ name, phone: String(++phones), ...extra }));
 /** What a birthday needs before it can be shared. */
 const complete = async () => ({
   message: "Hi",
@@ -30,7 +30,7 @@ const birthday = async (personId: string, extra: object = {}) =>
   (await events.createEvent(db, eventInput.parse({ kind: "birthday", personIds: [personId], date: { month: 3, day: 14, year: 1999 }, ...extra }), "2027-01-01"))[0]!;
 
 beforeAll(async () => {
-  db = wrapPglite(await prepare(new PGlite(), await readFile("supabase/migrations/0001_init.sql", "utf8")));
+  db = wrapPglite(await prepare(new PGlite(), await readSchema()));
 });
 beforeEach(() => db.query("delete from friends"));
 
@@ -142,7 +142,7 @@ describe("writing help", () => {
   const wanted = (extra: object) => draftInput.parse({ kind: "birthday", title: null, partnerName: null, cardId: null, personId: null, newName: null, turning: 28, mention: null, tone: "warm", language: "English", ...extra });
 
   it("shares only a first name and the notes that are allowed", async () => {
-    const id = await person("Asha Reddy", { email: "asha@example.com", instagram: "asha.r" });
+    const id = await person("Asha Reddy", { phone: "9876543210", email: "asha@example.com", instagram: "asha.r" });
     await addNote(db, id, { kind: "joke", body: "burnt the maggi", aiAllowed: true });
     await addNote(db, id, { kind: "memory", body: "kept private", aiAllowed: false });
     await addNote(db, id, { kind: "avoid", body: "her exam result", aiAllowed: true });
@@ -200,6 +200,24 @@ describe("tidying up", () => {
     await db.query("update media set created_at = now() - interval '2 days'");
     await expect(cleanUpPhotos(db, async () => { throw new Error("offline"); })).rejects.toThrow();
     expect(await events.mediaPath(db, old)).toBe("stuck");
+  });
+  it("saves everyone once, each with a number of their own", async () => {
+    const add = (extra: object) => addPerson(db, personInput.parse({ name: "Someone", phone: "9111111111", ...extra }));
+    const asha = await person("Asha", { phone: "9876543210", instagram: "asha.r", email: "asha@example.com" });
+    const same = (field: string) => expect.objectContaining({ field, message: expect.stringMatching(/^Asha \(WL-\d{3,}\) /) });
+    await expect(add({ phone: "+91 98765 43210" })).rejects.toEqual(same("phone"));
+    await expect(add({ instagram: "@Asha.R" })).rejects.toEqual(same("instagram"));
+    await expect(add({ email: "ASHA@example.com" })).rejects.toEqual(same("email"));
+    await expect(add({ name: " asha " })).rejects.toEqual(same("name"));
+    const other = await add({});
+    await expect(updatePerson(db, other, personInput.parse({ name: "Someone", phone: "9876543210" }))).rejects.toEqual(same("phone"));
+    await updatePerson(db, asha, personInput.parse({ name: "Asha", phone: "9876543210", nickname: "Ash" }));
+    await expect(events.createEvent(db, eventInput.parse({ kind: "letter", title: "Hi", message: "Hi", newPerson: { name: "New", phone: "9876543210" } }), "2027-01-01")).rejects.toEqual(same("newPerson.phone"));
+    const keys = (await listPeople(db)).map((p) => p.key);
+    expect(new Set(keys).size).toBe(2);
+    await deletePerson(db, other);
+    await add({});
+    expect(keys).not.toContain((await listPeople(db)).find((p) => p.name === "Someone")!.key);
   });
   it("deletes a person for good, paused or not", async () => {
     const [active, paused, kept] = [await person("Active"), await person("Paused"), await person("Kept")];

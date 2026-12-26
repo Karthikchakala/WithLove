@@ -16,7 +16,7 @@ import type { TemplateChoice } from "@/templates/registry";
 
 type Props = {
   kind: EventKind;
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; key: string }[];
   startWith?: string;
   /** The festival tapped on the home page. */
   festival?: string;
@@ -28,6 +28,7 @@ type Props = {
 const TITLE_EXAMPLE: Partial<Record<EventKind, string>> = {
   letter: "To my oldest friend", memory: "Goa, 2025", festival: "Diwali", other: "First day at the new job",
 };
+export const TAG_PEOPLE = "Who was there? Tag as many people as you like";
 export const DATE_TEXT: Record<Exclude<EventKind, "memory">, { legend: string; hint?: string; year?: string }> = {
   birthday: { legend: "Date of birth", hint: "The year shows their age on the cake. Leave it out if you don't know it.", year: "Year (optional)" },
   letter: { legend: "When to send it (optional)", hint: "Leave empty to send it whenever you like" },
@@ -69,7 +70,7 @@ export function EventForm({ kind, people, startWith, festival, templates, servic
 
   return (
     <form className="space-y-7" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <PeoplePicker people={people} many={!isForOnePerson(kind)} legend={kind === "memory" ? "Who was there?" : isForOnePerson(kind) ? "Who is this for?" : "Who is this for? Each person gets their own link"} selected={personIds} onSelect={setPersonIds} newPerson={newPerson} onNewPerson={setNewPerson} errors={errors} />
+      <PeoplePicker people={people} many={!isForOnePerson(kind)} legend={kind === "memory" ? TAG_PEOPLE : isForOnePerson(kind) ? "Who is this for?" : "Who is this for? Each person gets their own link"} selected={personIds} onSelect={setPersonIds} newPerson={newPerson} onNewPerson={setNewPerson} errors={errors} />
       {kind === "festival" && (
         <Ideas legend="Which festival?" names={FESTIVALS.map((f) => f.name)} chosen={findFestival(title)?.name} onChoose={(name) => {
           setTitle(name);

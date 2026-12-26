@@ -1,4 +1,4 @@
-.world { animation: arrive 1.2s ease-out; }
+.world { isolation: isolate; animation: arrive 1.2s ease-out; }
 @keyframes arrive { from { opacity: 0; } }
 
 .scene {

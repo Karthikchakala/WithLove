@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ago, listHighlights } from "@/features/events/highlights";
 import { loadPreview, loadPublicCard, publicPhotoPath, recordOpened } from "@/features/gift/load";
 import * as events from "@/features/events/data";
 import { cardEdit, eventInput } from "@/features/events/schema";
@@ -8,7 +8,7 @@ import { addPerson, listPeople, setPaused } from "@/features/people/data";
 import { personInput } from "@/features/people/schema";
 import { nextOccurrence, startOfDay, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
-import { prepare, wrapPglite } from "@/lib/db-local";
+import { prepare, readSchema, wrapPglite } from "@/lib/db-local";
 
 /** Runs in memory by default. Set TEST_DATABASE_URL to an EMPTY database to use a real Postgres server. */
 let db: Db;
@@ -19,7 +19,7 @@ const indiaNoon = (date: string) => new Date(`${date}T12:00:00+05:30`);
 afterAll(() => vi.useRealTimers());
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: indiaNoon(TODAY) });
-  const schema = await readFile("supabase/migrations/0001_init.sql", "utf8");
+  const schema = await readSchema();
   if (process.env.TEST_DATABASE_URL) {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
     db = await (await import("@/lib/db")).database();
@@ -28,7 +28,9 @@ beforeAll(async () => {
   somePhoto = await events.addMedia(db, { path: "some.webp", width: 40, height: 30 });
 });
 
-const person = (name: string) => addPerson(db, personInput.parse({ name, phone: "9876543210" }));
+/** Everyone needs their own number. */
+let phones = 9_000_000_000;
+const person = (name: string) => addPerson(db, personInput.parse({ name, phone: String(++phones) }));
 /** A birthday can't be shared without these. */
 const SONG = { id: 1, title: "T", artist: "A", artwork: "https://is1-ssl.mzstatic.com/a.jpg", preview: "https://audio-ssl.itunes.apple.com/a.m4a" };
 let somePhoto: string;
@@ -235,6 +237,42 @@ describe("memories", () => {
     for (const id of [one!, two!]) expect(await loadPreview(db, id)).toMatchObject({ kind: "memory", message: "Changed", happenedOn: null, photos: [{ width: 40 }] });
     await expect(events.updateCard(db, one!, editOf((await events.getCard(db, one!))!, { photoIds: [] }), TODAY)).rejects.toEqual(problem("photoIds"));
   });
+  it("can have people tagged and untagged later", async () => {
+    const [a, b, c] = [await person("Tag A"), await person("Tag B"), await person("Tag C")];
+    const [first] = await create({ kind: "memory", personIds: [a], title: "Hampi", message: "Boulders", photoIds: [somePhoto] });
+    const tag = async (id: string, personIds: string[]) => events.updateCard(db, id, editOf((await events.getCard(db, id))!, { personIds }), TODAY);
+    expect(await tag(first!, [a, b, c])).toBe(first);
+    expect(await events.listMemories(db, c)).toEqual([expect.objectContaining({ title: "Hampi", people: "Tag A, Tag B, Tag C", photos: 1 })]);
+    const next = await tag(first!, [b, c]);
+    expect(next).not.toBe(first);
+    expect(await events.getCard(db, first!)).toBeNull();
+    expect(await events.listMemories(db, a)).toEqual([]);
+    expect(await events.getCard(db, next)).toMatchObject({ title: "Hampi", content: { message: "Boulders" }, photoIds: [somePhoto] });
+    await expect(tag(next, [])).rejects.toEqual(problem("personIds"));
+  });
+  it("put their photos, and only their photos, in the photo booth of everyone tagged", async () => {
+    const [own, older, newer, other] = await Promise.all(["own", "older", "newer", "other"].map((n) => events.addMedia(db, { path: `booth-${n}.webp`, width: 40, height: 30 })));
+    const [star, friend, outsider] = [await person("Booth"), await person("Booth friend"), await person("Booth outsider")];
+    await create({ kind: "memory", personIds: [star, friend], title: "Later", message: "Private words", photoIds: [newer, own], happenedOn: { month: 5, day: 1, year: 2025 } });
+    await create({ kind: "memory", personIds: [star], title: "Before", photoIds: [older], happenedOn: { month: 5, day: 1, year: 2020 } });
+    await create({ kind: "memory", personIds: [outsider], title: "Not theirs", photoIds: [other] });
+    const [id] = await create({ kind: "birthday", personIds: [star], photoIds: [own], date: { month: 1, day: 10, year: null } });
+    await events.setStatus(db, id!, "ready");
+    const { token } = (await events.getCard(db, id!))!;
+    const day = indiaNoon("2027-01-10");
+    const page = await loadPublicCard(db, token, day);
+    expect(page).toMatchObject({ card: { photos: [own, older, newer].map((p) => ({ src: `/c/${token}/photos/${p}` })) } });
+    expect(JSON.stringify(page)).not.toMatch(/Private words|Later|Before/);
+    expect(await events.memoryPhotos(db, id!)).toEqual([older, newer]);
+    expect(await publicPhotoPath(db, token, newer!, day)).toMatchObject({ path: "booth-newer.webp" });
+    expect(await publicPhotoPath(db, token, other!, day)).toBeNull();
+    expect(await publicPhotoPath(db, token, newer!, indiaNoon("2027-01-09"))).toBeNull();
+    // Other pages keep only what was chosen for them, and a birthday can rely on memories alone.
+    const [letter] = await create({ kind: "letter", personIds: [star], title: "Hi", message: "Hi" });
+    expect(await loadPreview(db, letter!)).toMatchObject({ photos: [] });
+    const [bare] = await create({ kind: "birthday", personIds: [friend], photoIds: [], date: { month: 1, day: 11, year: null } });
+    await events.setStatus(db, bare!, "ready");
+  });
   it("can't be sent, never open for anyone else, and never come up", async () => {
     const [id] = await create({ kind: "memory", personIds: [await person("Private")], title: "Ooty", photoIds: [somePhoto] });
     await expect(events.setStatus(db, id!, "ready")).rejects.toEqual(problem("form"));
@@ -248,10 +286,11 @@ describe("memories", () => {
 
 describe("the 24-hour window", () => {
   const DAY = 86_400_000;
+  let windows = 0;
   const at = (time: string) => new Date(`${time}+05:30`);
   const dated = { date: { month: 1, day: 10, year: 2027 } };
   const make = async (input: { kind: string } & Record<string, unknown>, readyAt?: Date) => {
-    const [id] = await create({ personIds: [await person("Window")], ...input });
+    const [id] = await create({ personIds: [await person(`Window ${++windows}`)], ...input });
     await events.setStatus(db, id!, "ready", readyAt);
     const { token } = (await events.getCard(db, id!))!;
     return { id: id!, token, state: async (when: Date) => (await loadPublicCard(db, token, when))?.state, status: async (when: Date) => (await events.getCard(db, id!, when))!.status };
@@ -319,6 +358,26 @@ describe("the 24-hour window", () => {
 });
 
 describe("home screen", () => {
+  it("highlights what happened lately, and the same days in earlier years", async () => {
+    const [a, b, off] = [await person("High A"), await person("High B"), await person("High off")];
+    const photo = await events.addMedia(db, { path: "high.webp", width: 40, height: 30 });
+    const past = { month: 12, day: 1, year: 2026 };
+    await create({ kind: "festival", personIds: [b, a], title: "High Diwali", date: past }, "2026-12-01");
+    await create({ kind: "birthday", personIds: [a], photoIds: [photo], date: { month: 12, day: 20, year: 2000 } }, "2026-12-01");
+    await create({ kind: "birthday", personIds: [off], date: { month: 12, day: 21, year: 2000 } }, "2026-12-01");
+    await setPaused(db, off, true);
+    const memory = (title: string, happenedOn: object) => create({ kind: "memory", personIds: [a], title, photoIds: [photo], happenedOn });
+    await memory("High last year", { month: 12, day: 28, year: 2025 });
+    await memory("High long ago", { month: 8, day: 1, year: 2025 });
+    await create({ kind: "other", personIds: [a], title: "High soon", repeatsYearly: false, date: { month: 12, day: 30, year: 2026 } });
+    const mine = (await listHighlights(db, TODAY)).filter((h) => /High/.test(h.heading + h.people));
+    expect(mine.map((h) => [h.heading, h.people, h.when])).toEqual([
+      ["High A turned 26", "High A", "6 days ago"], ["High Diwali", "High A and High B", "4 weeks ago"], ["High last year", "High A", "1 year ago"],
+    ]);
+    expect(mine[0]!.pictures).toEqual([`/admin/api/photos/${photo}`]);
+    expect(mine[1]!.pictures).toEqual(["/scenes/festival-of-lights.webp"]);
+    expect([ago(TODAY, TODAY), ago("2026-12-25", TODAY), ago("2024-12-27", TODAY)]).toEqual(["Today", "Yesterday", "2 years ago"]);
+  });
   it("lists events in date order and hides paused people", async () => {
     const near = await person("Near");
     const gone = await person("Gone");

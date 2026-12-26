@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { toBirthdayCard, type BirthdayCard, type BirthdayCardRow } from "@/features/birthday/card";
 import { toSceneCard, type SceneCard, type SceneRow } from "@/features/celebration/card";
+import { PAGE_PHOTOS } from "@/features/events/data";
 import type { EventKind } from "@/features/events/schema";
 import { CLOSES_AT } from "@/features/events/window";
 import type { LetterCard } from "@/features/letter/LetterExperience";
@@ -13,8 +14,7 @@ const ROW = `
   select c.event_kind as kind, e.title, c.year, c.content, c.track, c.template_id as "templateId", ${CLOSES_AT} as "closesAt", c.occurs_on::text as "occursOn", e.locked_until_date as locked, e.partner_name as "partnerName",
     json_build_object('name', f.name, 'nickname', f.nickname) as friend,
     json_build_object('month', e.month, 'day', e.day, 'year', e.year) as event,
-    (select coalesce(json_agg(json_build_object('id', m.id, 'width', m.width, 'height', m.height) order by cm.position), '[]')
-     from card_media cm join media m on m.id = cm.media_id where cm.card_id = c.id) as photos
+    (select coalesce(json_agg(json_build_object('id', p.id, 'width', p.width, 'height', p.height) order by p.rank), '[]') from (${PAGE_PHOTOS}) p) as photos
   from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
 type Row = BirthdayCardRow & SceneRow & { kind: EventKind; locked: boolean; closesAt: number | null };
 
@@ -57,8 +57,7 @@ export async function publicPhotoPath(db: Db, token: string, photoId: string, no
   const page = await loadPublicCard(db, token, now);
   if (page?.state !== "open") return null;
   const [photo] = await db.query<{ path: string }>(
-    `select m.storage_path as path from cards c join card_media cm on cm.card_id = c.id join media m on m.id = cm.media_id
-     where c.token = $1 and m.id = $2`,
+    `select p.path from cards c cross join lateral (${PAGE_PHOTOS}) p where c.token = $1 and p.id = $2`,
     [token, photoId],
   );
   return photo ? { path: photo.path, closesAt: page.closesAt } : null;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { LogoMark } from "@/components/Brand";
+import { Party } from "@/components/Party";
 import type { useSong } from "@/features/gift/useSong";
 import { QUALITY, type QualityTier } from "@/features/stage/quality";
 import type { BirthdayCard } from "../card";
@@ -61,6 +62,7 @@ export function Journey({ card, tier, song, onGiveUp, onRestart, testing }: Prop
   return (
     <main className={styles.journey} style={{ "--tint": step.tint, "--tint2": step.tint2 } as CSSProperties}>
       <div key={`tint-${step.id}`} className={styles.tint} />
+      <Party />
       <div className={styles.stage}>
         <div key={step.id}>
           {step.id === "wish"
