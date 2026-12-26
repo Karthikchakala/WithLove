@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db";
 import { FormProblem } from "@/lib/forms";
 import { TEMPLATES } from "@/templates/registry";
 import { CLOSES, CLOSES_AT, startWindow } from "./window";
-import type { BirthdaySteps, CardEdit, EventInput, EventKind, Track } from "./schema";
+import type { CardEdit, EventInput, EventKind, Track } from "./schema";
 
 export type CardStatus = "unfinished" | "ready" | "forwarded" | "opened" | "expired";
 
@@ -37,18 +37,18 @@ export const FROM = `from cards c join events e on e.id = c.event_id join friend
 export const comingUp = (db: Db, today: string, limit = 8) =>
   db.query<CardSummary>(
     `select ${summary()} ${FROM}
-     where f.archived_at is null and (
+     where f.archived_at is null and c.event_kind <> 'memory' and (
        c.occurs_on >= $1::date
        or (c.occurs_on >= $1::date - 3 and c.status <> 'forwarded' and c.first_opened_at is null))
      order by c.occurs_on, lower(f.name) limit $2`,
     [today, limit],
   );
 
-/** Letters and memories without a date never come up by themselves, so they are listed separately. */
+/** Letters without a date never come up by themselves, so they are listed separately. */
 export const waitingToSend = (db: Db) =>
   db.query<CardSummary>(
     `select ${summary()} ${FROM}
-     where f.archived_at is null and c.occurs_on is null and c.status <> 'forwarded' and c.first_opened_at is null
+     where f.archived_at is null and c.event_kind <> 'memory' and c.occurs_on is null and c.status <> 'forwarded' and c.first_opened_at is null
      order by c.created_at desc limit 8`,
   );
 
@@ -65,6 +65,37 @@ export const cardsOfKind = (db: Db, kind: EventKind) =>
     [kind],
   );
 
+export type MemorySummary = { id: string; title: string; people: string; happenedOn: string | null; cover: string | null; photos: number };
+
+/** Each memory once, however many people were there, newest first. */
+export const listMemories = (db: Db, personId: string | null = null) =>
+  db.query<MemorySummary>(
+    `select m.*, (select count(*)::int from card_media where card_id = m.id) as photos,
+       (select media_id from card_media where card_id = m.id order by position limit 1) as cover
+     from (
+       select (array_agg(c.id order by c.id))[1] as id, e.title, string_agg(f.name, ', ' order by lower(f.name)) as people,
+         max(c.content->>'happenedOn') as "happenedOn", max(e.created_at) as made
+       ${FROM} where c.event_kind = 'memory' group by e.id, e.title
+       having $1::uuid is null or bool_or(c.friend_id = $1::uuid)
+     ) m order by m."happenedOn" desc nulls last, m.made desc`,
+    [personId],
+  );
+
+export type WishLink = Pick<CardSummary, "id" | "personName" | "status"> & { token: string; phone: string | null; instagram: string | null; email: string | null; paused: boolean };
+
+/** Everyone's page for the same event and year as this one. */
+export const wishLinks = (db: Db, cardId: string) =>
+  db.query<WishLink>(
+    `select ${summary()}, c.token, f.phone_e164 as phone, f.instagram, f.email, f.archived_at is not null as paused
+     ${FROM} join cards this on this.id = $1 and this.event_id = c.event_id and this.year = c.year order by lower(f.name)`,
+    [cardId],
+  );
+
+export const setAllReady = (db: Db, cardId: string, now = new Date()) =>
+  db.transaction(async (tx) => {
+    for (const link of await wishLinks(tx, cardId)) if (link.status === "unfinished") await setStatus(tx, link.id, "ready", now);
+  });
+
 export async function countsByKind(db: Db): Promise<Partial<Record<EventKind, number>>> {
   const rows = await db.query<{ kind: EventKind; count: number }>(`select kind, count(*)::int as count from events group by kind`);
   return Object.fromEntries(rows.map((r) => [r.kind, r.count]));
@@ -80,7 +111,7 @@ export type CardDetail = CardSummary & {
   partnerName: string | null;
   remindDaysBefore: (0 | 1)[];
   lockedUntilDate: boolean;
-  content: { message?: string | null; from?: string | null; qualities?: string[]; happenedOn?: string | null; steps?: BirthdaySteps };
+  content: { message?: string | null; from?: string | null; qualities?: string[]; happenedOn?: string | null };
   track: Track | null;
   templateId: string | null;
   firstOpenedAt: string | null;
@@ -166,7 +197,11 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
     const people = [...new Set(input.personIds)];
     if (input.newPerson) people.push(await addPerson(tx, input.newPerson));
 
-    const { kind, date } = input;
+    const { kind } = input;
+    // A memory is only stored, so it has no sending date, reminders or extras.
+    const { date, ...page } = input.kind === "memory"
+      ? { date: null, message: input.message, photoIds: input.photoIds, from: null, qualities: [], track: null, templateId: null, remindDaysBefore: [], lockedUntilDate: false }
+      : input;
     const yearly = kind === "birthday" || kind === "anniversary" || (kind === "other" && input.repeatsYearly);
     const onePerson = kind === "birthday" || kind === "letter" || kind === "anniversary";
     if (yearly && date?.year && dateIn(date.year, date.month, date.day) > today) {
@@ -182,7 +217,7 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
         [
           kind, "title" in input ? input.title : TITLES[kind], date?.month ?? null, date?.day ?? null, date?.year ?? null,
           yearly, onePerson ? people[0] : null, kind === "anniversary" ? input.partnerName : null,
-          JSON.stringify(input.remindDaysBefore), input.lockedUntilDate,
+          JSON.stringify(page.remindDaysBefore), page.lockedUntilDate,
         ],
       ),
     );
@@ -196,8 +231,8 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
         await insertCard(tx, {
           eventId: event!.id, kind, personId, occursOn,
           year: Number((occursOn ?? today).slice(0, 4)),
-          content: contentOf(input, kind, kind === "memory" ? input.happenedOn : null),
-          track: input.track, templateId: input.templateId, photoIds: input.photoIds,
+          content: contentOf(page, input.kind === "memory" ? input.happenedOn : null),
+          track: page.track, templateId: page.templateId, photoIds: page.photoIds,
         }),
       );
     }
@@ -206,11 +241,10 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
 }
 
 const isoDate = (d: { year: number | null; month: number; day: number }) => dateIn(d.year!, d.month, d.day);
-const contentOf = (p: Pick<CardEdit, "message" | "from" | "qualities" | "steps">, kind: EventKind, happenedOn: CardEdit["happenedOn"]) => ({
+const contentOf = (p: Pick<CardEdit, "message" | "from" | "qualities">, happenedOn: CardEdit["happenedOn"]) => ({
   message: p.message,
   from: p.from,
   qualities: p.qualities,
-  ...(kind === "birthday" && p.steps && { steps: p.steps }),
   happenedOn: happenedOn && isoDate(happenedOn),
 });
 
@@ -234,12 +268,14 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
   return db.transaction(async (tx) => {
     const card = await getCard(tx, id);
     if (!card) throw new FormProblem("form", "This page no longer exists");
+    if (card.kind === "memory") return updateMemory(tx, card.eventId, edit);
     const { date } = edit;
-    if (!date && card.kind !== "letter" && card.kind !== "memory") throw new FormProblem("date.day", "Add the date");
+    if (!date && card.kind !== "letter") throw new FormProblem("date.day", "Add the date");
     if (date && !card.repeatsYearly && date.year === null) throw new FormProblem("date.year", "Add the year");
     if (date?.year && card.repeatsYearly && dateIn(date.year, date.month, date.day) > today) throw new FormProblem("date.year", "This year is in the future");
     if (card.kind === "letter" && !edit.message) throw new FormProblem("message", "Write the letter");
-    if (card.kind === "memory" && edit.photoIds.length === 0) throw new FormProblem("photoIds", "Add at least one photo");
+
+    if (card.status !== "unfinished") checkComplete(card.kind, edit);
 
     const moved = date?.month !== (card.month ?? undefined) || date?.day !== (card.day ?? undefined)
       || (!card.repeatsYearly && (date?.year ?? null) !== card.startYear);
@@ -273,24 +309,42 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
       tx.query(
         `update cards set content = $2, track = $3, template_id = $4, template_snapshot = $5 where id = $1`,
         [
-          id, JSON.stringify(contentOf(edit, card.kind, card.kind === "memory" ? edit.happenedOn : null)),
+          id, JSON.stringify(contentOf(edit, null)),
           edit.track ? JSON.stringify(edit.track) : null, edit.templateId, snapshot(edit.templateId),
         ],
       ),
     );
-    if (card.kind === "memory") {
-      // Everyone shared the same day, so their pages change together.
-      await tx.query(`update cards set content = content || jsonb_build_object('happenedOn', $2::text) where event_id = $1`, [
-        card.eventId, edit.happenedOn && isoDate(edit.happenedOn),
-      ]);
-    }
     await attachPhotos(tx, id, edit.photoIds);
   });
+}
+
+/** One memory, however many people were there, so every copy changes together. */
+async function updateMemory(tx: Db, eventId: string, edit: CardEdit) {
+  if (edit.photoIds.length === 0) throw new FormProblem("photoIds", "Add at least one photo");
+  await tx.query(`update events set title = $2 where id = $1`, [eventId, edit.title]);
+  const content = contentOf({ message: edit.message, from: null, qualities: [] }, edit.happenedOn);
+  const copies = await tx.query<{ id: string }>(`update cards set content = $2 where event_id = $1 returning id`, [eventId, JSON.stringify(content)]);
+  for (const copy of copies) await attachPhotos(tx, copy.id, edit.photoIds);
+}
+
+/** A birthday is its letter, photos and song. It can be saved without them, but not shared. */
+function checkComplete(kind: EventKind, page: { message?: string | null; photoIds: string[]; track: Track | null }) {
+  if (kind !== "birthday") return;
+  const missing = [
+    !page.message && (["message", "a letter"] as const),
+    page.photoIds.length === 0 && (["photoIds", "at least one photo"] as const),
+    !page.track && (["track", "a song"] as const),
+  ].filter((part) => part !== false);
+  if (missing.length === 0) return;
+  const names = missing.map(([, name]) => name).join(", ").replace(/, ([^,]*)$/, " and $1");
+  throw new FormProblem(missing[0]![0], `A birthday page needs ${names}. Add and save ${missing.length > 1 ? "them" : "it"} first`);
 }
 
 export async function setStatus(db: Db, id: string, status: "draft" | "ready" | "forwarded", now = new Date()) {
   const card = await getCard(db, id);
   if (!card) throw new FormProblem("form", "This page no longer exists");
+  if (card.kind === "memory") throw new FormProblem("form", "Memories are kept here and never sent");
+  if (status !== "draft") checkComplete(card.kind, { message: card.content.message, photoIds: card.photoIds, track: card.track });
   await db.query(
     // The 24 hours start when the link is switched on. Marking it forwarded, or not, doesn't restart them.
     `update cards c set status = $2::card_status, forwarded_at = case when $2 = 'forwarded' then now() end,
@@ -358,13 +412,3 @@ export const setOriginal = (db: Db, mediaId: string, fileId: string) =>
 
 export const countOriginals = async (db: Db) =>
   (await db.query<{ photos: number; originals: number }>(`select count(*)::int as photos, count(drive_file_id)::int as originals from media`))[0]!;
-
-/** Templates this person has already had on another birthday. */
-export async function usedTemplates(db: Db, personId: string, exceptCard: string | null = null): Promise<string[]> {
-  const rows = await db.query<{ id: string }>(
-    `select template_id as id from cards
-     where friend_id = $1 and event_kind = 'birthday' and template_id is not null and id is distinct from $2::uuid`,
-    [personId, exceptCard],
-  );
-  return rows.map((r) => r.id);
-}

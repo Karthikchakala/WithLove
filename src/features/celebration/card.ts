@@ -1,10 +1,10 @@
 import type { EventKind } from "@/features/events/schema";
 import { findFestival } from "@/features/events/festivals";
-import { readGift, readHappenedOn, type Gift, type GiftRow } from "@/features/gift/content";
+import { readGift, type Gift, type GiftRow } from "@/features/gift/content";
 import { dateIn, daysBetween } from "@/lib/dates";
 import { TEMPLATES } from "@/templates/registry";
 
-/** A page that opens straight into a 3D scene: festivals, anniversaries, other occasions, and memories that chose one. */
+/** A page that opens straight into a 3D scene: festivals, anniversaries and other occasions. */
 export type SceneCard = Gift & {
   /** On the closed doors, before anything is given away. */
   invitation: string;
@@ -69,10 +69,6 @@ export function toSceneCard(row: SceneRow, photoBase = ""): SceneCard {
         // The card's year, so an old link never changes its mind.
         spell: festival?.id === "new-year" ? String(row.year) : null,
       };
-    }
-    case "memory": {
-      const happenedOn = readHappenedOn(row.content);
-      return { ...base, invitation: `A memory for ${gift.name}`, heading: row.title, notes: happenedOn ? [{ text: longDate(happenedOn) }] : [] };
     }
     default:
       return { ...base, heading: row.title, notes: [{ text: `For ${gift.name}` }] };

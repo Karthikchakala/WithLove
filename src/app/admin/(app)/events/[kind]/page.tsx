@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CardList } from "@/components/CardList";
 import { PageTitle, SectionTitle } from "@/components/ui";
-import { cardsOfKind } from "@/features/events/data";
+import { cardsOfKind, listMemories } from "@/features/events/data";
 import { EventForm } from "@/features/events/EventForm";
+import { FESTIVALS } from "@/features/events/festivals";
+import { MemoryList } from "@/features/events/MemoryList";
 import { isEventKind, kindInfo } from "@/features/events/schema";
 import { listPeople } from "@/features/people/data";
 import { aiIsSetUp } from "@/features/drafts/gemini";
@@ -13,7 +15,7 @@ import { today } from "@/lib/dates";
 import { database } from "@/lib/db";
 import { availableTemplates } from "@/templates/registry";
 
-type Props = { params: Promise<{ kind: string }>; searchParams: Promise<{ person?: string }> };
+type Props = { params: Promise<{ kind: string }>; searchParams: Promise<{ person?: string; festival?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { kind } = await params;
@@ -25,31 +27,34 @@ export default async function Page({ params, searchParams }: Props) {
   const { kind } = await params;
   if (!isEventKind(kind)) notFound();
   const db = await database();
-  const [people, saved] = await Promise.all([listPeople(db), cardsOfKind(db, kind)]);
-  const { person } = await searchParams;
+  const isMemory = kind === "memory";
+  const [people, saved, memories] = await Promise.all([listPeople(db), isMemory ? [] : cardsOfKind(db, kind), isMemory ? listMemories(db) : []]);
+  const { person, festival } = await searchParams;
   const withBirthday = new Set(kind === "birthday" ? saved.map((c) => c.personId) : []);
   const info = kindInfo(kind);
 
   return (
     <>
-      <PageTitle action={saved.length > 0 && <a href="#saved" className="btn-text">See saved {info.label.toLowerCase()}</a>}>
+      <PageTitle action={saved.length + memories.length > 0 && <a href="#saved" className="btn-text">See saved {info.label.toLowerCase()}</a>}>
         New {info.one.toLowerCase()}
       </PageTitle>
+      {isMemory && <p className="-mt-3 mb-6 text-muted">Kept here for you. Memories are never sent, and no one else can open them.</p>}
       <div className="max-w-2xl">
         <EventForm
-          key={kind}
+          key={`${kind} ${festival ?? ""}`}
           kind={kind}
-          people={people.filter((p) => !withBirthday.has(p.id)).map(({ id, name, tier }) => ({ id, name, tier }))}
+          people={people.filter((p) => !withBirthday.has(p.id)).map(({ id, name }) => ({ id, name }))}
           startWith={people.some((p) => p.id === person) ? person : undefined}
-          templates={availableTemplates(kind, [])}
+          festival={kind === "festival" ? FESTIVALS.find((f) => f.id === festival)?.name : undefined}
+          templates={availableTemplates(kind)}
           services={{ ai: aiIsSetUp(), drive: driveIsSetUp() }}
           today={today()}
         />
       </div>
-      {saved.length > 0 && (
+      {saved.length + memories.length > 0 && (
         <section id="saved" className="mt-14 scroll-mt-6">
           <SectionTitle>Saved {info.label.toLowerCase()}</SectionTitle>
-          <CardList cards={saved} today={today()} />
+          {isMemory ? <MemoryList memories={memories} /> : <CardList cards={saved} today={today()} />}
         </section>
       )}
     </>

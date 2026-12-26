@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createEvent, deleteEvent, getCard, setExpiry, setStatus, updateCard } from "@/features/events/data";
+import { createEvent, deleteEvent, getCard, setAllReady, setExpiry, setStatus, updateCard } from "@/features/events/data";
 import { cardEdit, eventInput } from "@/features/events/schema";
 import { chooseDraft, draftInput, draftRequest, saveDrafts } from "@/features/drafts/data";
 import { aiIsSetUp, writeDrafts } from "@/features/drafts/gemini";
 import type { Draft } from "@/features/drafts/options";
-import { addNote, addPerson, deleteNote, deletePerson, setArchived, shareNote, updatePerson } from "@/features/people/data";
+import { addNote, addPerson, deleteNote, deletePerson, setPaused, shareNote, updatePerson } from "@/features/people/data";
 import { noteInput, personInput } from "@/features/people/schema";
 import { nextCard, runReminders, type ReminderRun } from "@/features/reminders/data";
 import { reminderEmail } from "@/features/reminders/email";
@@ -43,7 +43,7 @@ export async function saveEventAction(input: unknown): Promise<{ errors: FormErr
   if ("errors" in saved) return saved;
   refreshAll();
   const [first] = saved.value;
-  redirect(saved.value.length === 1 ? `/admin/cards/${first}` : `/admin/cards/${first}?people=${saved.value.length}`);
+  redirect(saved.value.length === 1 || (input as { kind?: string }).kind === "memory" ? `/admin/cards/${first}` : `/admin/cards/${first}?people=${saved.value.length}`);
 }
 
 export async function updateCardAction(cardId: string, input: unknown): Promise<{ errors: FormErrors } | { ok: true }> {
@@ -63,6 +63,14 @@ export async function setStatusAction(cardId: string, status: "draft" | "ready" 
   return "errors" in saved ? saved.errors : null;
 }
 
+/** Switches on every unfinished link of a shared event, such as a festival. */
+export async function setAllReadyAction(cardId: string): Promise<FormErrors | null> {
+  await requireOwner();
+  const saved = await attempt(async () => setAllReady(await database(), id.parse(cardId)));
+  refreshAll();
+  return "errors" in saved ? saved.errors : null;
+}
+
 export async function setExpiryAction(cardId: string, expiry: "reopen" | "never" | "usual"): Promise<FormErrors | null> {
   await requireOwner();
   const saved = await attempt(async () => setExpiry(await database(), id.parse(cardId), z.enum(["reopen", "never", "usual"]).parse(expiry)));
@@ -76,6 +84,7 @@ export async function deleteEventAction(cardId: string): Promise<void> {
   const card = await getCard(db, id.parse(cardId));
   if (card) await deleteEvent(db, card.eventId);
   refreshAll();
+  if (card?.kind === "memory") redirect("/admin/events/memory");
   redirect(card ? `/admin/people/${card.personId}` : "/admin");
 }
 
@@ -107,9 +116,9 @@ export async function deleteNoteAction(personId: string, noteId: string): Promis
   refreshAll();
 }
 
-export async function setArchivedAction(personId: string, archived: boolean): Promise<void> {
+export async function setPausedAction(personId: string, paused: boolean): Promise<void> {
   await requireOwner();
-  await setArchived(await database(), id.parse(personId), z.boolean().parse(archived));
+  await setPaused(await database(), id.parse(personId), z.boolean().parse(paused));
   refreshAll();
 }
 
@@ -123,7 +132,7 @@ export async function deletePersonAction(personId: string): Promise<void> {
   await requireOwner();
   await deletePerson(await database(), id.parse(personId));
   refreshAll();
-  redirect("/admin/people?archived=1");
+  redirect("/admin/people");
 }
 
 export async function writeDraftsAction(input: unknown): Promise<{ drafts: Draft[] } | { error: string }> {

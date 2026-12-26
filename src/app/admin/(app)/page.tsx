@@ -3,6 +3,7 @@ import { CardList } from "@/components/CardList";
 import { KindIcon, PageTitle, SectionTitle, StatusBadge } from "@/components/ui";
 import { comingUp, countsByKind, prepareNextYear, waitingToSend, type CardSummary } from "@/features/events/data";
 import { describeCard } from "@/features/events/describe";
+import { FESTIVALS, nextFestivalDate } from "@/features/events/festivals";
 import { EVENT_KINDS } from "@/features/events/schema";
 import { listPeople } from "@/features/people/data";
 import { requireOwner } from "@/lib/auth";
@@ -54,10 +55,12 @@ export default async function Page() {
         </section>
       )}
 
+      <Festivals now={now} saved={counts.festival ?? 0} />
+
       <section className="mt-10">
         <SectionTitle>Add an event</SectionTitle>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {EVENT_KINDS.map((kind) => (
+          {EVENT_KINDS.filter((kind) => kind.id !== "festival").map((kind) => (
             <li key={kind.id}>
               <Link href={`/admin/events/${kind.id}`} className="panel lift flex h-full items-start gap-4 p-4 sm:p-5">
                 <KindIcon kind={kind.id} large />
@@ -74,6 +77,37 @@ export default async function Page() {
         </ul>
       </section>
     </>
+  );
+}
+
+/** Festivals belong to everyone, so they start here and not on one person's profile. Soonest first. */
+function Festivals({ now, saved }: { now: string; saved: number }) {
+  const list = FESTIVALS.map((f) => ({ ...f, on: nextFestivalDate(f, now) })).sort((a, b) => (a.on ?? "9999").localeCompare(b.on ?? "9999"));
+  return (
+    <section className="mt-10">
+      <div className="panel p-5 sm:p-6">
+        <div className="flex items-start gap-4">
+          <KindIcon kind="festival" large />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-bold">Festival wishes</h2>
+            <p className="text-muted">Pick a festival, then choose who gets a wish. Everyone gets their own link.</p>
+          </div>
+        </div>
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {list.map((f) => (
+            <li key={f.id}>
+              <Link href={`/admin/events/festival?festival=${f.id}`} className="flex min-h-11 flex-wrap items-center gap-x-2 rounded-full border border-line bg-surface px-4 hover:border-rose">
+                <b className="font-semibold">{f.name}</b>{f.on && <span className="text-sm text-muted">{formatDate(f.on)}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 flex flex-wrap gap-x-5">
+          <Link href="/admin/events/festival" className="btn-text inline-flex items-center">Another festival</Link>
+          {saved > 0 && <Link href="/admin/events/festival#saved" className="btn-text inline-flex items-center">See saved wishes</Link>}
+        </div>
+      </div>
+    </section>
   );
 }
 

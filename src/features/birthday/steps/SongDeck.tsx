@@ -1,7 +1,7 @@
 import type { Track } from "@/features/events/schema";
 import { SongPlayer } from "@/features/gift/SongPlayer";
 import type { useSong } from "@/features/gift/useSong";
-import styles from "./cards.module.css";
+import styles from "./song.module.css";
 
 /** A record player. Tapping the record starts and stops their song. */
 export function SongDeck({ track, song }: { track: Track; song: ReturnType<typeof useSong> }) {

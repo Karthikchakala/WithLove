@@ -8,12 +8,6 @@ export const NOTE_KINDS = [
   { id: "avoid", label: "Never mention" },
 ] as const;
 
-export const TIERS = [
-  { id: 1, label: "Tier 1", hint: "Closest" },
-  { id: 2, label: "Tier 2", hint: "Good friends" },
-  { id: 3, label: "Tier 3", hint: "Everyone else" },
-] as const;
-
 /** Accepts 98765 43210 or +91 98765-43210 and stores +919876543210. */
 const phone = z.preprocess((value) => {
   if (typeof value !== "string") return value;
@@ -40,7 +34,6 @@ export const personInput = z
     phone,
     instagram,
     email: optional(z.email("Check this email address")),
-    tier: z.number().int().min(1).max(3).default(2),
     /** Only used when adding someone; later notes are added on their profile. */
     note: optional(text(2000)),
   })

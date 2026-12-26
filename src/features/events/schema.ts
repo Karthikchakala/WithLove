@@ -7,8 +7,8 @@ import { optional, text } from "@/lib/forms";
 export const EVENT_KINDS = [
   { id: "birthday", label: "Birthdays", one: "Birthday", hint: "A letter, photos, a song, then a cake to blow out" },
   { id: "letter", label: "Letters", one: "Letter", hint: "Something to say, sealed in an envelope" },
-  { id: "memory", label: "Memories", one: "Memory", hint: "Photos from a trip or a day together" },
-  { id: "festival", label: "Festivals", one: "Festival", hint: "One wish, a separate link for each person" },
+  { id: "memory", label: "Memories", one: "Memory", hint: "Photos and words kept here, only for you" },
+  { id: "festival", label: "Festivals", one: "Festival", hint: "One wish for everyone you choose, each with their own link" },
   { id: "anniversary", label: "Anniversaries", one: "Anniversary", hint: "A couple, and the day it began" },
   { id: "other", label: "Others", one: "Event", hint: "Farewells, first jobs, any special day" },
 ] as const;
@@ -44,16 +44,6 @@ export const track = z.strictObject({
 });
 export type Track = z.infer<typeof track>;
 
-/** The extra steps of a birthday gift. Each one is optional. */
-export const birthdaySteps = z.strictObject({
-  loves: z.array(text(200)).max(12, "Use up to 12 lines").default([]),
-  story: z.array(text(1200)).max(10, "Use up to 10 chapters").default([]),
-  wishes: z.array(text(200)).max(12, "Use up to 12 lines").default([]),
-  places: z.array(z.strictObject({ name: text(80), note: optional(text(200)) })).max(12, "Use up to 12 places").default([]),
-  keep: z.strictObject({ title: text(80), date: fullDate }).nullable().default(null),
-});
-export type BirthdaySteps = z.infer<typeof birthdaySteps>;
-
 /** What appears on the page. Each person's copy can be edited separately. */
 const page = {
   message: optional(text(10_000)),
@@ -63,8 +53,6 @@ const page = {
   from: optional(text(60)),
   /** Words for "for being so …" on birthday pages. */
   qualities: z.array(text(30)).max(8, "Use up to 8 words").default([]),
-  /** Null for every other category. */
-  steps: birthdaySteps.nullable().default(null),
 };
 const settings = {
   remindDaysBefore: z.array(z.union([z.literal(0), z.literal(1)])).default([1, 0]),
@@ -77,7 +65,7 @@ export const eventInput = z
   .discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("birthday"), date, ...shared }),
     z.strictObject({ kind: z.literal("letter"), title: text(120), date: optionalDate, ...shared }),
-    z.strictObject({ kind: z.literal("memory"), title: text(120), happenedOn: optionalDate, date: optionalDate, ...shared }),
+    z.strictObject({ kind: z.literal("memory"), title: text(120), happenedOn: optionalDate, ...recipients, message: page.message, photoIds: page.photoIds }),
     z.strictObject({ kind: z.literal("festival"), title: text(120), date: fullDate, ...shared }),
     z.strictObject({ kind: z.literal("anniversary"), partnerName: optional(text(120)), date, ...shared }),
     z.strictObject({ kind: z.literal("other"), title: text(120), date, repeatsYearly: z.boolean(), ...shared }),
@@ -94,6 +82,9 @@ export const eventInput = z
 export type EventInput = z.infer<typeof eventInput>;
 
 export const isForOnePerson = (kind: EventKind) => kind === "birthday" || kind === "letter" || kind === "anniversary";
+
+/** Memories are kept for the owner and never sent, so nothing about links or reminders applies to them. */
+export const isPrivate = (kind: EventKind) => kind === "memory";
 
 /** Changes to one person's page, plus the event's own date and settings. */
 export const cardEdit = z.strictObject({

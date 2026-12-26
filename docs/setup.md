@@ -100,7 +100,7 @@ Use a made-up person. Tick these off on the live site, on a phone as well as a l
 - [ ] Turn the date lock off and open the link on a phone. Allow the microphone and blow. The candles go out, and the song plays.
 - [ ] Open it again and refuse the microphone. Tapping the candles still works.
 - [ ] The dashboard now says **Opened**.
-- [ ] Add one of each: letter, memory, festival, anniversary, other. A festival sent to two people gives two links.
+- [ ] Add one of each: letter, memory (kept, never sent), festival, anniversary, other. A festival sent to two people gives two links.
 - [ ] Add an event for tomorrow. An email arrives after 8 PM, and another after 8 AM on the day.
 - [ ] If you connected Drive, the photo is in the folder **WithLove originals**.
-- [ ] Delete the made-up person: archive them first, then delete.
+- [ ] Pause the made-up person and check their link stops, then resume and delete them.

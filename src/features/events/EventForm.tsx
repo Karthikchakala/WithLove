@@ -16,8 +16,10 @@ import type { TemplateChoice } from "@/templates/registry";
 
 type Props = {
   kind: EventKind;
-  people: { id: string; name: string; tier: number }[];
+  people: { id: string; name: string }[];
   startWith?: string;
+  /** The festival tapped on the home page. */
+  festival?: string;
   templates: TemplateChoice[];
   services: Services;
   today: string;
@@ -26,20 +28,19 @@ type Props = {
 const TITLE_EXAMPLE: Partial<Record<EventKind, string>> = {
   letter: "To my oldest friend", memory: "Goa, 2025", festival: "Diwali", other: "First day at the new job",
 };
-export const DATE_TEXT: Record<EventKind, { legend: string; hint?: string; year?: string }> = {
+export const DATE_TEXT: Record<Exclude<EventKind, "memory">, { legend: string; hint?: string; year?: string }> = {
   birthday: { legend: "Date of birth", hint: "The year shows their age on the cake. Leave it out if you don't know it.", year: "Year (optional)" },
   letter: { legend: "When to send it (optional)", hint: "Leave empty to send it whenever you like" },
-  memory: { legend: "When to send it (optional)", hint: "Leave empty to send it whenever you like" },
   festival: { legend: "Date", hint: "Filled in when we know it. Festivals that follow the moon can differ by a day, so check your local calendar." },
   anniversary: { legend: "Wedding date", hint: "Their page comes round on this day every year. The year shows which anniversary it is; leave it out if you don't know it.", year: "Year (optional)" },
   other: { legend: "Date" },
 };
 
-export function EventForm({ kind, people, startWith, templates, services, today }: Props) {
+export function EventForm({ kind, people, startWith, festival, templates, services, today }: Props) {
   const [personIds, setPersonIds] = useState<string[]>(startWith ? [startWith] : []);
   const [newPerson, setNewPerson] = useState<PersonDraft | null>(people.length === 0 ? NEW_PERSON : null);
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState(NO_DATE);
+  const [title, setTitle] = useState(festival ?? "");
+  const [date, setDate] = useState(() => festivalDate(festival, today));
   const [happenedOn, setHappenedOn] = useState(NO_DATE);
   const [partnerName, setPartnerName] = useState("");
   const [yearly, setYearly] = useState(false);
@@ -47,21 +48,20 @@ export function EventForm({ kind, people, startWith, templates, services, today 
   const [errors, setErrors] = useState<FormErrors>({});
   const [uploading, setUploading] = useState(false);
   const [saving, startSaving] = useTransition();
-  useLeaveWarning(!saving && (page !== NEW_PAGE || title !== ""));
+  useLeaveWarning(!saving && (page !== NEW_PAGE || title !== (festival ?? "")));
   const hasTitle = kind !== "birthday" && kind !== "anniversary";
-  const dateOptional = kind === "letter" || kind === "memory";
-  const dateText = DATE_TEXT[kind];
+  const dateText = kind === "memory" ? null : DATE_TEXT[kind];
 
   const submit = () =>
     startSaving(async () => {
       const reply = await reach(() => saveEventAction({
         kind, personIds, newPerson,
-        date: readDate(date, dateOptional),
         ...(hasTitle && { title }),
-        ...(kind === "memory" && { happenedOn: readDate(happenedOn, true) }),
         ...(kind === "anniversary" && { partnerName }),
         ...(kind === "other" && { repeatsYearly: yearly }),
-        ...readPage(kind, page),
+        ...(kind === "memory"
+          ? { happenedOn: readDate(happenedOn, true), message: page.message, photoIds: page.photoIds }
+          : { date: readDate(date, kind === "letter"), ...readPage(page) }),
       }));
       if ("failed" in reply) setErrors({ form: reply.failed });
       else if (reply.value) setErrors(reply.value.errors);
@@ -69,12 +69,11 @@ export function EventForm({ kind, people, startWith, templates, services, today 
 
   return (
     <form className="space-y-7" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <PeoplePicker people={people} many={!isForOnePerson(kind)} selected={personIds} onSelect={setPersonIds} newPerson={newPerson} onNewPerson={setNewPerson} errors={errors} />
+      <PeoplePicker people={people} many={!isForOnePerson(kind)} legend={kind === "memory" ? "Who was there?" : isForOnePerson(kind) ? "Who is this for?" : "Who is this for? Each person gets their own link"} selected={personIds} onSelect={setPersonIds} newPerson={newPerson} onNewPerson={setNewPerson} errors={errors} />
       {kind === "festival" && (
         <Ideas legend="Which festival?" names={FESTIVALS.map((f) => f.name)} chosen={findFestival(title)?.name} onChoose={(name) => {
           setTitle(name);
-          const next = nextFestivalDate(findFestival(name)!, today)?.split("-").map((n) => String(Number(n)));
-          setDate(next ? { year: next[0]!, month: next[1]!, day: next[2]! } : NO_DATE);
+          setDate(festivalDate(name, today));
         }} />
       )}
       {kind === "other" && <Ideas legend="What's the occasion?" names={OCCASIONS} chosen={title} onChoose={setTitle} />}
@@ -89,7 +88,7 @@ export function EventForm({ kind, people, startWith, templates, services, today 
         </Field>
       )}
       {kind === "memory" && <DateField legend="When it happened (optional)" name="happenedOn" value={happenedOn} onChange={setHappenedOn} errors={errors} />}
-      <DateField legend={dateText.legend} name="date" value={date} onChange={setDate} errors={errors} hint={dateText.hint} yearLabel={dateText.year} />
+      {dateText && <DateField legend={dateText.legend} name="date" value={date} onChange={setDate} errors={errors} hint={dateText.hint} yearLabel={dateText.year} />}
       {kind === "other" && <Check label="Repeats every year" checked={yearly} onChange={setYearly} />}
       <PageFields kind={kind} value={page} onChange={setPage} onBusy={setUploading} errors={errors} templates={templates} services={services}
         subject={{
@@ -102,6 +101,13 @@ export function EventForm({ kind, people, startWith, templates, services, today 
       </button>
     </form>
   );
+}
+
+/** Fills in the date when we know it. */
+function festivalDate(name: string | undefined, today: string): typeof NO_DATE {
+  const known = name && findFestival(name);
+  const [year, month, day] = (known && nextFestivalDate(known, today)?.split("-").map((n) => String(Number(n)))) || [];
+  return year && month && day ? { year, month, day } : NO_DATE;
 }
 
 /** The age or anniversary the next occurrence brings, if the form has enough to tell. */

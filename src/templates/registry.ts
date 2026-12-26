@@ -38,7 +38,7 @@ export const TEMPLATES: readonly Template[] = [
     id: "balloon-sky",
     name: "Balloon Sky",
     concept: "Hot-air balloons drift up through morning clouds, carrying your photos.",
-    kinds: ["birthday", "memory", "other"],
+    kinds: ["birthday", "other"],
     doors: ["#2f6ea8", "#ffe2a8"],
     photos: [3, 8],
     budget,
@@ -49,7 +49,7 @@ export const TEMPLATES: readonly Template[] = [
     id: "carousel",
     name: "Memory Carousel",
     concept: "A fairground carousel turns slowly, with photos in place of horses.",
-    kinds: ["birthday", "anniversary", "memory", "other"],
+    kinds: ["birthday", "anniversary", "other"],
     doors: ["#4a2f78", "#ffc98f"],
     photos: [4, 10],
     budget,
@@ -61,7 +61,7 @@ export const TEMPLATES: readonly Template[] = [
     id: "lantern-lake",
     name: "Lantern Lake",
     concept: "Paper lanterns lift off a still lake at night, glowing around your photos.",
-    kinds: ["birthday", "anniversary", "memory", "festival", "other"],
+    kinds: ["birthday", "anniversary", "festival", "other"],
     doors: ["#1b1d55", "#ffb765"],
     photos: [1, 6],
     budget,
@@ -156,7 +156,7 @@ export const TEMPLATES: readonly Template[] = [
     id: "gift-box",
     name: "Gift Box",
     concept: "A ribboned box bursts open and your photos float out with the confetti.",
-    kinds: ["birthday", "memory", "festival", "other"],
+    kinds: ["birthday", "festival", "other"],
     photos: [1, 8],
     budget,
     hint: "Tap for more confetti",
@@ -241,9 +241,9 @@ export const TEMPLATES: readonly Template[] = [
 /** What the dashboard needs to offer a template. */
 export type TemplateChoice = Pick<Template, "id" | "name" | "concept" | "photos">;
 
-/** Templates that fit this event and haven't been used for this friend before. */
-export function availableTemplates(kind: EventKind, usedIds: readonly string[]): TemplateChoice[] {
-  return TEMPLATES.filter((t) => t.load && t.kinds.includes(kind) && !usedIds.includes(t.id)).map(
+/** Templates that fit this event. */
+export function availableTemplates(kind: EventKind): TemplateChoice[] {
+  return TEMPLATES.filter((t) => t.load && t.kinds.includes(kind)).map(
     ({ id, name, concept, photos }) => ({ id, name, concept, photos }),
   );
 }

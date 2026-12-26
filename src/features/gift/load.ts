@@ -26,9 +26,7 @@ function toCard(row: Row, photoBase: string): GiftCard | null {
   if (row.kind === "letter") return { kind: "letter", ...readGift(row, photoBase), title: row.title };
   // A memory is its photos, so without any there is nothing to show.
   if (row.kind === "memory" && !row.photos?.length) return null;
-  if (row.kind === "memory" && !row.templateId) {
-    return { kind: "memory", ...readGift(row, photoBase), title: row.title, happenedOn: readHappenedOn(row.content) };
-  }
+  if (row.kind === "memory") return { kind: "memory", ...readGift(row, photoBase), title: row.title, happenedOn: readHappenedOn(row.content) };
   return { kind: "scene", ...toSceneCard(row, photoBase) };
 }
 
@@ -41,10 +39,10 @@ export type PublicCard =
 
 const isToken = (token: string) => /^[\w-]{22,64}$/.test(token);
 
-/** What someone with the link may see. Unfinished and switched-off pages look like they don't exist. */
+/** What someone with the link may see. Unfinished and switched-off pages look like they don't exist, and so do memories and anyone paused. */
 export async function loadPublicCard(db: Db, token: string, now = new Date()): Promise<PublicCard | null> {
   if (!isToken(token)) return null;
-  const [row] = await db.query<Row>(`${ROW} where c.token = $1 and c.status in ('ready', 'forwarded') `, [token]);
+  const [row] = await db.query<Row>(`${ROW} where c.token = $1 and c.status in ('ready', 'forwarded') and c.event_kind <> 'memory' and f.archived_at is null`, [token]);
   const card = row && toCard(row, `/c/${token}/photos`);
   if (!card) return null;
   if (row.closesAt !== null && row.closesAt <= now.getTime()) return { state: "expired" };

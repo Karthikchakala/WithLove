@@ -47,7 +47,7 @@ export function MemoryExperience({ card, onBegin }: { card: MemoryCard; onBegin?
       <section className={styles.table}>
         <header>
           <h1 ref={heading} tabIndex={-1}>
-            {turned ? card.title : `A memory for ${card.name}`}
+            {turned ? card.title : "A memory to look back on"}
           </h1>
           {turned && date && <p>{date}</p>}
         </header>

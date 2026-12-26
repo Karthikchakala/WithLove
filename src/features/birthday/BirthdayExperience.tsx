@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { useSong } from "@/features/gift/useSong";
 import { chooseTier, QUALITY, readDevice, type QualityTier } from "@/features/stage/quality";
-import { TEMPLATES } from "@/templates/registry";
 import { Cake2D } from "./Cake2D";
 import type { BirthdayCard } from "./card";
 import styles from "./experience.module.css";
@@ -37,9 +36,6 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
   const begin = () => {
     setOpen(true);
     song.unlock();
-    // Fetched while they read, so the surprise is ready.
-    const surprise = TEMPLATES.find((t) => t.id === card.templateId);
-    if (surprise?.load && tier !== "2d") void Promise.all([import("@/templates/Gift3D"), surprise.load()]).catch(() => {});
     // Their gift matters more than our tracking, so a failure here is ignored.
     void onBegin?.().catch(() => {});
   };

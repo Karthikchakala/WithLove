@@ -69,14 +69,8 @@ describe("templates", () => {
       expect(existsSync(`public/scenes/${t.id}.webp`), `${t.id} picture`).toBe(true);
     });
   }, 30_000);
-  it("offer a birthday only finished ones this friend hasn't had", () => {
-    const offered = (used: string[]) => availableTemplates("birthday", used).map((t) => t.id);
-    const all = ["balloon-sky", "carousel", "lantern-lake", "pop-up-book", "snow-globe", "neon-arcade", "tiny-planet", "record-room", "firework-harbour", "secret-garden", "gift-box"];
-    expect(offered([])).toEqual(all);
-    expect(offered(["carousel", "tiny-planet"])).toEqual(all.filter((id) => id !== "carousel" && id !== "tiny-planet"));
-  });
-  it("offer every kind of page except letters at least one", () => {
-    for (const { id: kind } of EVENT_KINDS) expect(availableTemplates(kind, []).length > 0, kind).toBe(kind !== "letter");
+  it("offer every kind of page except letters and memories at least one", () => {
+    for (const { id: kind } of EVENT_KINDS) expect(availableTemplates(kind).length > 0, kind).toBe(kind !== "letter" && kind !== "memory");
   });
 });
 
@@ -89,7 +83,7 @@ describe("festivals", () => {
     for (const title of ["Holiday trip", "Reid's party", "Onam"]) expect(findFestival(title)).toBeUndefined();
   });
   it("each has its own name matched and a finished scene that festivals may use", () => {
-    const usable = availableTemplates("festival", []).map((t) => t.id);
+    const usable = availableTemplates("festival").map((t) => t.id);
     for (const f of FESTIVALS) {
       expect(findFestival(f.name)).toBe(f);
       expect(usable).toContain(f.templateId);

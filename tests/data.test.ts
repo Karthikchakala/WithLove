@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadPreview, loadPublicCard, publicPhotoPath, recordOpened } from "@/features/gift/load";
 import * as events from "@/features/events/data";
 import { cardEdit, eventInput } from "@/features/events/schema";
-import { addPerson, listPeople, setArchived } from "@/features/people/data";
+import { addPerson, listPeople, setPaused } from "@/features/people/data";
 import { personInput } from "@/features/people/schema";
 import { nextOccurrence, startOfDay, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
@@ -25,14 +25,19 @@ beforeAll(async () => {
     db = await (await import("@/lib/db")).database();
     await db.query(`create role anon; create role authenticated; ${schema}`);
   } else db = wrapPglite(await prepare(new PGlite(), schema));
+  somePhoto = await events.addMedia(db, { path: "some.webp", width: 40, height: 30 });
 });
 
-const person = (name: string, tier = 1) => addPerson(db, personInput.parse({ name, phone: "9876543210", tier }));
-const create = (input: object, now = TODAY) => events.createEvent(db, eventInput.parse(input), now);
+const person = (name: string) => addPerson(db, personInput.parse({ name, phone: "9876543210" }));
+/** A birthday can't be shared without these. */
+const SONG = { id: 1, title: "T", artist: "A", artwork: "https://is1-ssl.mzstatic.com/a.jpg", preview: "https://audio-ssl.itunes.apple.com/a.m4a" };
+let somePhoto: string;
+const create = (input: { kind: string } & Record<string, unknown>, now = TODAY) =>
+  events.createEvent(db, eventInput.parse({ ...(input.kind === "birthday" && { message: "Hi", photoIds: [somePhoto], track: SONG }), ...input }), now);
 const problem = (field: string) => expect.objectContaining({ field });
 const editOf = (card: events.CardDetail, change: object) =>
   cardEdit.parse({
-    title: card.title, partnerName: card.partnerName, message: card.content.message, photoIds: card.photoIds,
+    title: card.title, partnerName: card.partnerName, message: card.content.message, photoIds: card.photoIds, track: card.track,
     date: card.month ? { month: card.month, day: card.day, year: card.startYear } : null, ...change,
   });
 
@@ -46,7 +51,7 @@ describe("one person, many events", () => {
     const cards = await events.cardsForPerson(db, asha);
     expect(cards.map((c) => c.title).sort()).toEqual(["Birthday", "Holi", "One", "Two"]);
     expect(cards.find((c) => c.kind === "birthday")).toMatchObject({ occursOn: "2027-03-14", turning: 28, status: "unfinished" });
-    expect((await listPeople(db)).find((p) => p.id === asha)?.events).toBe(4);
+    expect((await listPeople(db)).find((p) => p.id === asha)?.events).toBe(3);
   });
   it("saves memories and anniversaries", async () => {
     const p = await person("Kinds");
@@ -146,14 +151,15 @@ describe("links", () => {
     });
     expect((await loadPreview(db, id!))!.photos[0]!.src).toBe(`/admin/api/photos/${second}`);
   });
-  it("carry the chosen birthday template, or just the cake", async () => {
-    const date = { month: 1, day: 10, year: null };
-    const [id] = await create({ kind: "birthday", personIds: [await person("Scene")], templateId: "carousel", date });
-    const [plain] = await create({ kind: "birthday", personIds: [await person("Plain")], date });
+  it("need a letter, photo and song before a birthday can be shared, or stay shared", async () => {
+    const [id] = await create({ kind: "birthday", personIds: [await person("Bare")], message: null, photoIds: [], date: { month: 1, day: 10, year: null } });
+    await expect(events.setStatus(db, id!, "ready")).rejects.toMatchObject({ field: "message", message: "A birthday page needs a letter and at least one photo. Add and save them first" });
+    const edit = async (change: object) => events.updateCard(db, id!, editOf((await events.getCard(db, id!))!, change), TODAY);
+    await edit({ message: "Hi", photoIds: [somePhoto] });
     await events.setStatus(db, id!, "ready");
-    const { token } = (await events.getCard(db, id!))!;
-    expect(await loadPublicCard(db, token, indiaNoon("2027-01-10"))).toMatchObject({ card: { templateId: "carousel" } });
-    expect(await loadPreview(db, plain!)).toMatchObject({ templateId: null });
+    await expect(edit({ track: null })).rejects.toEqual(problem("track"));
+    await events.setStatus(db, id!, "draft");
+    await edit({ track: null });
   });
   it("open a letter any time if it has no date, and keep a dated one shut", async () => {
     const p = await person("Reader");
@@ -176,32 +182,30 @@ describe("links", () => {
     expect(await loadPublicCard(db, link, indiaNoon("2027-01-09"))).toEqual({ state: "locked", name: "Reader", opensOn: "2027-01-10" });
     expect(await loadPublicCard(db, link, indiaNoon("2027-01-10"))).toMatchObject({ state: "open" });
   });
-  it("open a memory with its photos and the day it happened, which changes for everyone", async () => {
-    const photo = await events.addMedia(db, { path: "trip.webp", width: 40, height: 30 });
-    const [one, two] = await create({
-      kind: "memory", personIds: [await person("M1"), await person("M2")], title: "Goa", message: "Again soon",
-      happenedOn: { month: 7, day: 14, year: 2025 }, photoIds: [photo],
-    });
-    await events.setStatus(db, one!, "ready");
-    const first = (await events.getCard(db, one!))!;
-    expect(await loadPublicCard(db, first.token)).toEqual({
-      state: "open",
-      closesAt: indiaNoon("2026-12-27").getTime(),
-      card: {
-        kind: "memory", name: "M1", title: "Goa", happenedOn: "2025-07-14", message: "Again soon", from: null, track: null,
-        photos: [{ src: `/c/${first.token}/photos/${photo}`, width: 40, height: 30 }],
-      },
-    });
-
-    await events.updateCard(db, one!, editOf(first, { message: "Only M1", happenedOn: { month: 7, day: 15, year: 2025 } }), TODAY);
-    expect(await loadPreview(db, one!)).toMatchObject({ happenedOn: "2025-07-15", message: "Only M1" });
-    expect(await loadPreview(db, two!)).toMatchObject({ happenedOn: "2025-07-15", message: "Again soon" });
-    await events.updateCard(db, one!, editOf(first, { happenedOn: null }), TODAY);
-    expect(await loadPreview(db, two!)).toMatchObject({ happenedOn: null });
+  it("stay closed while someone is paused, and open again when they are resumed", async () => {
+    const p = await person("Paused");
+    const [id] = await create({ kind: "letter", personIds: [p], title: "Hi", message: "Secret" });
+    await events.setStatus(db, id!, "ready");
+    const { token } = (await events.getCard(db, id!))!;
+    await setPaused(db, p, true);
+    expect(await loadPublicCard(db, token)).toBeNull();
+    await setPaused(db, p, false);
+    expect(await loadPublicCard(db, token)).toMatchObject({ state: "open" });
+  });
+  it("list everyone a festival is for, and can all be switched on together", async () => {
+    const [b, a, left] = [await person("Bala"), await person("Anu"), await person("Left out")];
+    const [id] = await create({ kind: "festival", personIds: [b, a], title: "Holi", date: { month: 3, day: 22, year: 2027 } });
+    expect((await events.wishLinks(db, id!)).map((l) => [l.personName, l.status])).toEqual([["Anu", "unfinished"], ["Bala", "unfinished"]]);
+    await events.setStatus(db, id!, "forwarded");
+    await events.setAllReady(db, id!);
+    const links = await events.wishLinks(db, id!);
+    expect(links.map((l) => [l.personName, l.status])).toEqual([["Anu", "ready"], ["Bala", "forwarded"]]);
+    expect(new Set(links.map((l) => l.token)).size).toBe(2);
+    expect(await events.cardsForPerson(db, left)).toEqual([]);
   });
   it("open festivals, anniversaries and other occasions on their day", async () => {
     const p = await person("Party");
-    const open = async (input: object, day: string) => {
+    const open = async (input: { kind: string } & Record<string, unknown>, day: string) => {
       const [id] = await create({ personIds: [p], ...input });
       await events.setStatus(db, id!, "ready");
       const { token } = (await events.getCard(db, id!))!;
@@ -217,10 +221,28 @@ describe("links", () => {
     expect(anniversary.card).toMatchObject({ kind: "scene", heading: "Happy 7th anniversary, Party & Meera", templateId: "golden-rings" });
     expect(other.card).toMatchObject({ kind: "scene", heading: "Farewell", notes: [{ text: "For Party" }], templateId: "balloon-sky" });
   });
-  it("open a memory in a 3D scene when one was chosen", async () => {
-    const photo = await events.addMedia(db, { path: "beach.webp", width: 40, height: 30 });
-    const [id] = await create({ kind: "memory", personIds: [await person("Beach")], title: "Goa", templateId: "carousel", photoIds: [photo] });
-    expect(await loadPreview(db, id!)).toMatchObject({ kind: "scene", heading: "Goa", templateId: "carousel", photos: [{ width: 40 }] });
+});
+
+describe("memories", () => {
+  it("are kept once for everyone who was there, and change together", async () => {
+    const photo = await events.addMedia(db, { path: "trip.webp", width: 40, height: 30 });
+    const [m1, m2] = [await person("M1"), await person("M2")];
+    const [one, two] = await create({ kind: "memory", personIds: [m2, m1], title: "Goa", message: "Again soon", happenedOn: { month: 7, day: 14, year: 2025 }, photoIds: [photo] });
+    const goa = { title: "Goa", people: "M1, M2", happenedOn: "2025-07-14", cover: photo, photos: 1 };
+    expect(await events.listMemories(db, m1)).toEqual([expect.objectContaining(goa)]);
+    expect((await events.listMemories(db)).filter((m) => m.title === "Goa" && m.people === "M1, M2")).toHaveLength(1);
+    await events.updateCard(db, one!, editOf((await events.getCard(db, one!))!, { message: "Changed", happenedOn: null }), TODAY);
+    for (const id of [one!, two!]) expect(await loadPreview(db, id)).toMatchObject({ kind: "memory", message: "Changed", happenedOn: null, photos: [{ width: 40 }] });
+    await expect(events.updateCard(db, one!, editOf((await events.getCard(db, one!))!, { photoIds: [] }), TODAY)).rejects.toEqual(problem("photoIds"));
+  });
+  it("can't be sent, never open for anyone else, and never come up", async () => {
+    const [id] = await create({ kind: "memory", personIds: [await person("Private")], title: "Ooty", photoIds: [somePhoto] });
+    await expect(events.setStatus(db, id!, "ready")).rejects.toEqual(problem("form"));
+    // Even a link that was somehow switched on shows nothing.
+    await db.query("update cards set status = 'ready', revoked_at = 'infinity' where id = $1", [id]);
+    expect(await loadPublicCard(db, (await events.getCard(db, id!))!.token)).toBeNull();
+    const listed = [...(await events.waitingToSend(db)), ...(await events.comingUp(db, TODAY, 100))];
+    expect(listed.map((c) => c.kind)).not.toContain("memory");
   });
 });
 
@@ -228,7 +250,7 @@ describe("the 24-hour window", () => {
   const DAY = 86_400_000;
   const at = (time: string) => new Date(`${time}+05:30`);
   const dated = { date: { month: 1, day: 10, year: 2027 } };
-  const make = async (input: object, readyAt?: Date) => {
+  const make = async (input: { kind: string } & Record<string, unknown>, readyAt?: Date) => {
     const [id] = await create({ personIds: [await person("Window")], ...input });
     await events.setStatus(db, id!, "ready", readyAt);
     const { token } = (await events.getCard(db, id!))!;
@@ -236,11 +258,10 @@ describe("the 24-hour window", () => {
   };
 
   it("runs from midnight to 11:59 PM in India for every category", async () => {
-    const photoId = await events.addMedia(db, { path: "all.webp", width: 40, height: 30 });
     for (const input of [
       { kind: "birthday", date: { ...dated.date, year: 2000 } }, { kind: "anniversary", date: { ...dated.date, year: 2020 } },
       { kind: "festival", title: "Pongal", ...dated }, { kind: "other", title: "Farewell", repeatsYearly: false, ...dated },
-      { kind: "letter", title: "Hi", message: "Secret", ...dated }, { kind: "memory", title: "Goa", photoIds: [photoId], ...dated },
+      { kind: "letter", title: "Hi", message: "Secret", ...dated },
     ]) {
       const page = await make(input);
       const states = [];
@@ -298,24 +319,15 @@ describe("the 24-hour window", () => {
 });
 
 describe("home screen", () => {
-  it("lists events in date order and hides archived people", async () => {
+  it("lists events in date order and hides paused people", async () => {
     const near = await person("Near");
     const gone = await person("Gone");
     for (const p of [near, gone]) await create({ kind: "other", personIds: [p], title: "Soon", repeatsYearly: false, date: { month: 12, day: 27, year: 2026 } });
-    await setArchived(db, gone, true);
+    await setPaused(db, gone, true);
     const cards = await events.comingUp(db, TODAY, 100);
     expect(cards[0]!.personName).toBe("Near");
     expect(cards.map((c) => c.personName)).not.toContain("Gone");
     expect(cards.map((c) => c.occursOn)).toEqual(cards.map((c) => c.occursOn).sort());
-  });
-  it("saves a birthday's extra steps, shows them on the page, and lets them be edited", async () => {
-    const steps = { loves: ["Your laugh"], story: ["We met."], wishes: ["More trips"], places: [{ name: "Goa", note: null }], keep: { title: "Dinner", date: { day: 16, month: 1, year: 2027 } } };
-    const [id] = await create({ kind: "birthday", personIds: [await person("Steps")], steps, date: { month: 5, day: 5, year: 2000 } });
-    const card = (await events.getCard(db, id!))!;
-    expect(card.content.steps).toEqual(steps);
-    expect(await loadPreview(db, id!)).toMatchObject({ loves: ["Your laugh"], story: ["We met."], places: steps.places, keep: { title: "Dinner", year: 2027, month: 1, day: 16 } });
-    await events.updateCard(db, id!, editOf(card, { steps: { ...steps, places: [], keep: null } }), TODAY);
-    expect(await loadPreview(db, id!)).toMatchObject({ places: [], keep: { title: "Your birthday", month: 5, day: 5 } });
   });
   it("prepares one unfinished page for next year, once", async () => {
     const p = await person("Yearly");

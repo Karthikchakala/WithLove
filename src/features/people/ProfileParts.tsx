@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addNoteAction, deleteNoteAction, deletePersonAction, setArchivedAction, shareNoteAction } from "@/app/admin/actions";
+import { addNoteAction, deleteNoteAction, deletePersonAction, setPausedAction, shareNoteAction } from "@/app/admin/actions";
 import { CopyButton } from "@/components/CopyButton";
 import { reach } from "@/lib/reach";
 import type { Note, Person } from "./data";
@@ -83,39 +83,32 @@ export function Notes({ personId, notes }: { personId: string; notes: Note[] }) 
   );
 }
 
-export function ArchiveButton({ personId, archived }: { personId: string; archived: boolean }) {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, start] = useTransition();
-  return (
-    <div>
-      <button className="btn-quiet" disabled={busy} onClick={() => start(async () => {
-        const reply = await reach(() => setArchivedAction(personId, !archived));
-        setError("failed" in reply ? reply.failed : null);
-      })}>
-        {archived ? "Bring back" : "Archive person"}
-      </button>
-      {!archived && <p className="mt-2 text-muted">Stops their events coming up. Nothing is deleted.</p>}
-      {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
-    </div>
-  );
-}
-
-/** Offered only once someone is archived, so nobody is deleted by a slip. */
-export function DeletePersonButton({ personId, name }: { personId: string; name: string }) {
+/** Pausing and deleting someone, on their profile and in the list of people. */
+export function PersonActions({ person }: { person: Pick<Person, "id" | "name" | "paused"> }) {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  if (!asking) return <button className="min-h-11 font-semibold text-danger hover:underline" onClick={() => setAsking(true)}>Delete {name} forever</button>;
+  const run = (action: () => Promise<void>) =>
+    start(async () => {
+      const reply = await reach(action);
+      setError("failed" in reply ? reply.failed : null);
+    });
   return (
-    <div className="panel reveal space-y-3 p-4">
-      <p>Delete {name}, their notes and every page made for them? Their links stop working, and this can't be undone.</p>
-      <div className="flex flex-wrap gap-2">
-        <button className="btn bg-red-700 text-white hover:bg-red-800" disabled={busy} onClick={() => start(async () => {
-          const reply = await reach(() => deletePersonAction(personId));
-          if ("failed" in reply) setError(reply.failed);
-        })}>{busy ? "Deleting…" : "Delete forever"}</button>
-        <button className="btn-quiet" onClick={() => setAsking(false)}>Keep them</button>
-      </div>
+    <div>
+      {asking ? (
+        <div className="reveal space-y-3">
+          <p>Delete {person.name}, their notes, their pages and any memory that's only with them? Their links stop working, and this can't be undone.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn bg-red-700 text-white hover:bg-red-800" disabled={busy} onClick={() => run(() => deletePersonAction(person.id))}>{busy ? "Deleting…" : "Delete forever"}</button>
+            <button className="btn-quiet" disabled={busy} onClick={() => setAsking(false)}>Keep them</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-5">
+          <button className="btn-text" disabled={busy} aria-label={`${person.paused ? "Resume" : "Pause"} ${person.name}`} onClick={() => run(() => setPausedAction(person.id, !person.paused))}>{person.paused ? "Resume" : "Pause"}</button>
+          <button className="min-h-11 font-semibold text-danger hover:underline" disabled={busy} aria-label={`Delete ${person.name}`} onClick={() => setAsking(true)}>Delete</button>
+        </div>
+      )}
       {error && <p role="alert" className="text-danger">{error}</p>}
     </div>
   );

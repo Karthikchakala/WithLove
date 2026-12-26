@@ -5,7 +5,8 @@ import { z } from "zod";
 import { KindIcon, PageTitle, SectionTitle, StatusBadge } from "@/components/ui";
 import { CardActions, DeleteEventButton } from "@/features/events/CardActions";
 import { CardEditForm } from "@/features/events/CardEditForm";
-import { getCard, usedTemplates } from "@/features/events/data";
+import { getCard, wishLinks } from "@/features/events/data";
+import { WishLinks } from "@/features/events/WishLinks";
 import { describeCard } from "@/features/events/describe";
 import { getPerson } from "@/features/people/data";
 import { ContactDetails } from "@/features/people/ProfileParts";
@@ -27,7 +28,21 @@ export default async function Page({ params, searchParams }: Props) {
   const db = await database();
   const card = z.uuid().safeParse(id).success ? await getCard(db, id) : null;
   if (!card) notFound();
-  const [person, used] = await Promise.all([getPerson(db, card.personId), usedTemplates(db, card.personId, card.id)]);
+  const person = await getPerson(db, card.personId);
+  const editor = <CardEditForm key={card.id} card={card} templates={availableTemplates(card.kind)} services={{ ai: aiIsSetUp(), drive: driveIsSetUp() }} />;
+
+  if (card.kind === "memory") {
+    return (
+      <div className="max-w-2xl">
+        <PageTitle back={<Link href="/admin/events/memory" className="btn-text">Memories</Link>} action={<a href={`/admin/cards/${id}/preview`} target="_blank" className="btn-quiet">Look back</a>}>{card.title}</PageTitle>
+        <p className="-mt-3 mb-8 text-muted">With {(await wishLinks(db, id)).map((l) => l.personName).join(", ")}. Only you can see this.</p>
+        {editor}
+        <div className="mt-10"><DeleteEventButton cardId={card.id} sharedWith={card.sharedWith} memory /></div>
+      </div>
+    );
+  }
+
+  const links = card.sharedWith > 1 ? await wishLinks(db, id) : [];
   const justMade = Number((await searchParams).people);
 
   return (
@@ -51,18 +66,25 @@ export default async function Page({ params, searchParams }: Props) {
         </p>
       )}
 
+      {links.length > 1 && (
+        <section className="mb-10">
+          <SectionTitle>Everyone's links</SectionTitle>
+          <WishLinks cardId={card.id} links={links} site={await siteUrl()} />
+        </section>
+      )}
+
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <aside className="space-y-10 lg:order-last">
           <section>
-            <SectionTitle>Their link</SectionTitle>
-            <CardActions
+            <SectionTitle>{links.length > 1 ? `${card.personName}'s link` : "Their link"}</SectionTitle>
+            {person!.paused ? <p className="text-muted">{card.personName} is paused, so this link doesn't open. Resume them on their profile to use it.</p> : <CardActions
               cardId={card.id}
               status={card.status}
               link={`${await siteUrl()}/c/${card.token}`}
               person={person!}
               closes={card.closesAt === null ? null : formatClosing(card.closesAt)}
               lockedUntil={card.lockedUntilDate && card.occursOn && card.occursOn > today() ? formatDate(card.occursOn) : null}
-            />
+            />}
           </section>
           <section>
             <SectionTitle>Contact</SectionTitle>
@@ -71,13 +93,8 @@ export default async function Page({ params, searchParams }: Props) {
           <DeleteEventButton cardId={card.id} sharedWith={card.sharedWith} />
         </aside>
         <section>
-          <SectionTitle>What's on the page</SectionTitle>
-          <CardEditForm
-            key={card.id}
-            card={card}
-            templates={availableTemplates(card.kind, used)}
-            services={{ ai: aiIsSetUp(), drive: driveIsSetUp() }}
-          />
+          <SectionTitle>{links.length > 1 ? `What's on ${card.personName}'s page` : "What's on the page"}</SectionTitle>
+          {editor}
         </section>
       </div>
     </>

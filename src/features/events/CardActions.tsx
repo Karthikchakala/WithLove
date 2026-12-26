@@ -77,21 +77,22 @@ export function CardActions({ cardId, status, link, person, lockedUntil, closes 
   );
 }
 
-export function DeleteEventButton({ cardId, sharedWith }: { cardId: string; sharedWith: number }) {
+export function DeleteEventButton({ cardId, sharedWith, memory = false }: { cardId: string; sharedWith: number; memory?: boolean }) {
+  const what = memory ? "memory" : "event";
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  if (!asking) return <button className="min-h-11 font-semibold text-danger hover:underline" onClick={() => setAsking(true)}>Delete event</button>;
+  if (!asking) return <button className="min-h-11 font-semibold text-danger hover:underline" onClick={() => setAsking(true)}>Delete {what}</button>;
   return (
     <div className="panel space-y-3 p-4">
       <p>
-        Delete this event{sharedWith > 1 ? ` for all ${sharedWith} people` : ""}, including earlier years? The links stop working, and this can't be undone.
+        {memory ? "Delete this memory? This can't be undone." : `Delete this event${sharedWith > 1 ? ` for all ${sharedWith} people` : ""}, including earlier years? The links stop working, and this can't be undone.`}
       </p>
       <div className="flex gap-2">
         <button className="btn bg-red-700 text-white hover:bg-red-800" disabled={busy} onClick={() => start(async () => {
           const reply = await reach(() => deleteEventAction(cardId));
           if ("failed" in reply) setError(reply.failed);
-        })}>{busy ? "Deleting…" : "Delete event"}</button>
+        })}>{busy ? "Deleting…" : `Delete ${what}`}</button>
         <button className="btn-quiet" onClick={() => setAsking(false)}>Keep it</button>
       </div>
       {error && <p role="alert" className="text-danger">{error}</p>}

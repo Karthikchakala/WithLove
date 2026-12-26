@@ -1,9 +1,8 @@
 "use client";
 
-import { Check, Field, Group, type DateText } from "@/components/fields";
+import { Check, Field, Group } from "@/components/fields";
 import { WriteHelp, type DraftSubject } from "@/features/drafts/WriteHelp";
 import type { FormErrors } from "@/lib/forms";
-import { BirthdayFields, readSteps, stepsDraft } from "./BirthdayFields";
 import { PhotoPicker } from "./PhotoPicker";
 import type { EventKind, Track } from "./schema";
 import { SongPicker } from "./SongPicker";
@@ -17,22 +16,15 @@ export type PageDraft = {
   templateId: string;
   from: string;
   qualities: string;
-  loves: string;
-  story: string;
-  wishes: string;
-  places: string;
-  keepTitle: string;
-  keepDate: DateText;
   remindBefore: boolean;
   remindOnDay: boolean;
   locked: boolean;
 };
 export const NEW_PAGE: PageDraft = {
-  message: "", photoIds: [], track: null, templateId: "", from: "", qualities: "", ...stepsDraft(), remindBefore: true, remindOnDay: true, locked: true,
+  message: "", photoIds: [], track: null, templateId: "", from: "", qualities: "", remindBefore: true, remindOnDay: true, locked: true,
 };
 
-export const readPage = (kind: EventKind, d: PageDraft) => ({
-  steps: kind === "birthday" ? readSteps(d) : null,
+export const readPage = (d: PageDraft) => ({
   message: d.message,
   photoIds: d.photoIds,
   track: d.track,
@@ -56,21 +48,30 @@ type Props = {
 };
 export type Services = { ai: boolean; drive: boolean };
 
+/** Birthdays can be saved unfinished, so this says when it matters. */
+const NEEDED = "Needed before you can share the link.";
 /** What they get when no template is chosen. */
-const NO_TEMPLATE: Partial<Record<EventKind, { label: string; hint: string }>> = {
-  birthday: { label: "No extra scene", hint: "Choose a template to add a 3D surprise just before the candles." },
-  memory: { label: "Pile of prints", hint: "Photo prints to turn over and swipe through. Choose a template for a 3D scene instead." },
-};
 const BEST_MATCH = { label: "Best match", hint: "Picks the 3D scene made for the occasion." };
 
-/** The part every category shares: words, photos, song and when to remind you. */
+/** The part every category shares: words, photos, song and when to remind you. A memory is only its photos and words. */
 export function PageFields({ kind, value, onChange, onBusy, errors, templates, services, subject }: Props) {
   const set = <K extends keyof PageDraft>(key: K, next: PageDraft[K]) => onChange((d) => ({ ...d, [key]: next }));
   const letter = kind === "letter";
-  const none = NO_TEMPLATE[kind] ?? BEST_MATCH;
+  const birthday = kind === "birthday";
+  const photos = <PhotoPicker value={value.photoIds} onChange={(update) => onChange((d) => ({ ...d, photoIds: update(d.photoIds) }))} onBusy={onBusy} keepOriginals={services.drive} />;
+  if (kind === "memory") {
+    return (
+      <>
+        <Group legend="Photos" error={errors.photoIds}>{photos}</Group>
+        <Field label="What happened (optional)" hint="Only you can see this" error={errors.message}>
+          {(p) => <textarea {...p} className="input" rows={5} value={value.message} onChange={(e) => set("message", e.target.value)} />}
+        </Field>
+      </>
+    );
+  }
   return (
     <>
-      <Field label={letter ? "Your letter" : kind === "birthday" ? "Letter (optional)" : "Message (optional)"} hint={letter ? undefined : kind === "birthday" ? "Slides out of the envelope. Left empty, it says a short happy birthday." : "You can write this later"} error={errors.message}>
+      <Field label={letter ? "Your letter" : birthday ? "Letter" : "Message (optional)"} hint={letter ? undefined : birthday ? `Slides out of the envelope. ${NEEDED}` : "You can write this later"} error={errors.message}>
         {(p) => <textarea {...p} className="input" rows={letter ? 12 : 5} value={value.message} onChange={(e) => set("message", e.target.value)} />}
       </Field>
       <div className="!mt-0"><WriteHelp subject={{ kind, ...subject }} ready={services.ai} onUse={(message) => set("message", message)} /></div>
@@ -79,18 +80,17 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
           {(p) => <input {...p} className="input" value={value.qualities} onChange={(e) => set("qualities", e.target.value)} placeholder="funny, brave, kind" />}
         </Field>
       )}
-      {kind === "birthday" && <BirthdayFields value={value} onChange={(change) => onChange((d) => ({ ...d, ...change }))} errors={errors} />}
       <Field label="Signed as (optional)" hint="Your name as they'll see it" error={errors.from}>
         {(p) => <input {...p} className="input" value={value.from} onChange={(e) => set("from", e.target.value)} />}
       </Field>
-      <Group legend={kind === "memory" ? "Photos" : "Photos (optional)"} error={errors.photoIds}>
-        <PhotoPicker value={value.photoIds} onChange={(update) => onChange((d) => ({ ...d, photoIds: update(d.photoIds) }))} onBusy={onBusy} keepOriginals={services.drive} />
+      <Group legend={birthday ? "Photos" : "Photos (optional)"} hint={birthday ? `Printed one by one in a photo booth. ${NEEDED}` : undefined} error={errors.photoIds}>
+        {photos}
       </Group>
-      <Group legend="Song (optional)" hint="Plays a 30-second preview" error={errors.track}>
+      <Group legend={birthday ? "Song" : "Song (optional)"} hint={`Plays a 30-second preview.${birthday ? ` ${NEEDED}` : ""}`} error={errors.track}>
         <SongPicker value={value.track} onChange={(track) => set("track", track)} />
       </Group>
-      {templates.length > 0 && (
-        <TemplatePicker templates={templates} none={none} value={value.templateId} onChange={(id) => set("templateId", id)} photos={value.photoIds.length} error={errors.templateId} />
+      {!birthday && templates.length > 0 && (
+        <TemplatePicker templates={templates} none={BEST_MATCH} value={value.templateId} onChange={(id) => set("templateId", id)} photos={value.photoIds.length} error={errors.templateId} />
       )}
       <Group legend="Reminders and timing">
         <Check label="Email me at 8 PM the day before" hint="Skipped if you've already forwarded the link." checked={value.remindBefore} onChange={(on) => set("remindBefore", on)} />

@@ -6,7 +6,7 @@ import { draftBody, inRightLetters, readDrafts } from "@/features/drafts/gemini"
 import { cleanUpPhotos } from "@/features/events/cleanUp";
 import * as events from "@/features/events/data";
 import { eventInput } from "@/features/events/schema";
-import { addNote, addPerson, deletePerson, listPeople, setArchived } from "@/features/people/data";
+import { addNote, addPerson, deletePerson, listPeople, setPaused } from "@/features/people/data";
 import { personInput } from "@/features/people/schema";
 import { recentReminders, runReminders, slotAt } from "@/features/reminders/data";
 import { checkSetup } from "@/features/setup/checks";
@@ -20,6 +20,12 @@ let db: Db;
 const SITE = "https://example.test";
 const at = (date: string, time: string) => new Date(`${date}T${time}:00+05:30`);
 const person = (name: string, extra: object = {}) => addPerson(db, personInput.parse({ name, phone: "9876543210", ...extra }));
+/** What a birthday needs before it can be shared. */
+const complete = async () => ({
+  message: "Hi",
+  photoIds: [await events.addMedia(db, { path: `${crypto.randomUUID()}.webp`, width: 40, height: 30 })],
+  track: { id: 1, title: "T", artist: "A", artwork: "https://is1-ssl.mzstatic.com/a.jpg", preview: "https://audio-ssl.itunes.apple.com/a.m4a" },
+});
 const birthday = async (personId: string, extra: object = {}) =>
   (await events.createEvent(db, eventInput.parse({ kind: "birthday", personIds: [personId], date: { month: 3, day: 14, year: 1999 }, ...extra }), "2027-01-01"))[0]!;
 
@@ -45,7 +51,7 @@ describe("reminders", () => {
 
   it("send one email for everyone due, once", async () => {
     const [a, b] = [await person("Asha"), await person("Bala")];
-    const [first, second] = [await birthday(a), await birthday(b)];
+    const [first, second] = [await birthday(a, await complete()), await birthday(b)];
     await events.setStatus(db, first, "ready");
     const { mails, send } = inbox();
     const evening = at("2027-03-13", "20:05");
@@ -88,11 +94,11 @@ describe("reminders", () => {
     expect(mails).toHaveLength(1);
   });
 
-  it("leave out forwarded pages, archived people and switched-off times", async () => {
-    const [sent, archived, eveningOff] = [await person("Sent"), await person("Archived"), await person("Off")];
-    await events.setStatus(db, await birthday(sent), "forwarded");
-    await birthday(archived);
-    await setArchived(db, archived, true);
+  it("leave out forwarded pages, paused people and switched-off times", async () => {
+    const [sent, paused, eveningOff] = [await person("Sent"), await person("Paused"), await person("Off")];
+    await events.setStatus(db, await birthday(sent, await complete()), "forwarded");
+    await birthday(paused);
+    await setPaused(db, paused, true);
     await birthday(eveningOff, { remindDaysBefore: [0] });
     const { mails, send } = inbox();
     expect((await runReminders(db, SITE, send, at("2027-03-13", "20:00"))).due).toBe(0);
@@ -195,12 +201,12 @@ describe("tidying up", () => {
     await expect(cleanUpPhotos(db, async () => { throw new Error("offline"); })).rejects.toThrow();
     expect(await events.mediaPath(db, old)).toBe("stuck");
   });
-  it("deletes a person for good only once they're archived", async () => {
-    const id = await person("Asha");
-    await deletePerson(db, id);
-    expect(await listPeople(db)).toHaveLength(1);
-    await setArchived(db, id, true);
-    await deletePerson(db, id);
+  it("deletes a person for good, paused or not", async () => {
+    const [active, paused, kept] = [await person("Active"), await person("Paused"), await person("Kept")];
+    await setPaused(db, paused, true);
+    await deletePerson(db, active);
+    await deletePerson(db, paused);
+    expect((await listPeople(db)).map((p) => p.id)).toEqual([kept]);
     expect(await listPeople(db, true)).toHaveLength(0);
   });
   it("deletes that person's own events with them, but not ones shared with others", async () => {
@@ -209,7 +215,6 @@ describe("tidying up", () => {
       events.createEvent(db, eventInput.parse({ kind: "festival", title, message: "Hi", personIds, date: { day: 9, month: 1, year: 2027 } }), "2026-12-26");
     await festival("Only Asha", [asha]);
     await festival("Both", [asha, ravi]);
-    await setArchived(db, asha, true);
     await deletePerson(db, asha);
     expect(await db.query("select title from events")).toEqual([{ title: "Both" }]);
     expect(await events.cardsForPerson(db, ravi)).toHaveLength(1);

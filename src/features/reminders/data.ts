@@ -28,14 +28,14 @@ const dueCards = (db: Db, { daysBefore, date }: Slot, now: Date) =>
   db.query<DueCard>(
     `select ${due(now)} ${FROM}
      where c.occurs_on = $1::date and $2::smallint = any(e.remind_days_before)
-       and f.archived_at is null and (c.revoked_at is null or c.revoked_at > $3::timestamptz) and c.status <> 'forwarded' and c.first_opened_at is null
-     order by f.tier, lower(f.name)`,
+       and f.archived_at is null and c.event_kind <> 'memory' and (c.revoked_at is null or c.revoked_at > $3::timestamptz) and c.status <> 'forwarded' and c.first_opened_at is null
+     order by lower(f.name)`,
     [date, daysBefore, now.toISOString()],
   );
 
 /** The next event with a date, for trying out the email. */
 export const nextCard = async (db: Db, from: string) =>
-  (await db.query<DueCard>(`select ${due()} ${FROM} where c.occurs_on >= $1::date and f.archived_at is null order by c.occurs_on limit 1`, [from]))[0] ?? null;
+  (await db.query<DueCard>(`select ${due()} ${FROM} where c.occurs_on >= $1::date and f.archived_at is null and c.event_kind <> 'memory' order by c.occurs_on limit 1`, [from]))[0] ?? null;
 
 /** True for one caller only, however many run at once. Failed and abandoned tries can be taken up again. */
 async function claim(db: Db, cardId: string, daysBefore: number): Promise<boolean> {

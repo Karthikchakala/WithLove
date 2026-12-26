@@ -31,13 +31,4 @@
 .confetti i { position: absolute; top: -1.5rem; opacity: 0; animation: fall linear backwards; }
 @keyframes fall { 0% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(2rem, 108vh) rotate3d(1, 0.6, 0.3, 900deg); opacity: 0; } }
 
-.surprise { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 1.4rem 4rem 0.6rem; color: #34203f; text-align: center; }
-.surprise[data-text="light"] { color: #fff; }
-.surprise > div, .surprise > div > * { position: absolute !important; inset: 0; }
-/* The scene fades out behind the name, so it always reads clearly. */
-.surprise > div { mask-image: linear-gradient(transparent 3.4rem, #000 7rem); }
-.surprise h2 { position: relative; margin: 0; font: 400 clamp(1.6rem, 7cqw, 2.6rem)/1.1 var(--font-display), Georgia, serif; overflow-wrap: anywhere; pointer-events: none; text-shadow: 0 0 1rem rgb(255 250 240 / 0.6); }
-.surprise[data-text="light"] h2 { text-shadow: 0 0 1rem rgb(20 8 40 / 0.6); }
-.surprise p { position: relative; margin: 0; padding: 0.3rem 0.9rem; border-radius: 2rem; background: rgb(255 250 240 / 0.8); color: #34203f; pointer-events: none; }
-.surprise p:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .tint, .stage > div { animation: none; } }
