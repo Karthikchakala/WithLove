@@ -7,6 +7,7 @@ const STATUS: Record<CardStatus, { label: string; style: string }> = {
   ready: { label: "Ready", style: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200" },
   forwarded: { label: "Forwarded", style: "bg-sky-100 text-sky-900 dark:bg-sky-400/20 dark:text-sky-200" },
   opened: { label: "Opened", style: "bg-violet-100 text-violet-900 dark:bg-violet-400/20 dark:text-violet-200" },
+  expired: { label: "Expired", style: "bg-stone-200 text-stone-800 dark:bg-stone-400/20 dark:text-stone-200" },
 };
 
 export function StatusBadge({ status }: { status: CardStatus }) {

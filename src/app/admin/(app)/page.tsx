@@ -14,6 +14,7 @@ const NEXT_STEP: Record<CardSummary["status"], string> = {
   ready: "Send the link",
   forwarded: "Open the page",
   opened: "Open the page",
+  expired: "Open the page",
 };
 
 export default async function Page() {

@@ -1,4 +1,4 @@
-import { FROM, prepareNextYear, SUMMARY, type CardSummary } from "@/features/events/data";
+import { FROM, prepareNextYear, summary, type CardSummary } from "@/features/events/data";
 import type { Person } from "@/features/people/data";
 import { startOfDay, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
@@ -21,21 +21,21 @@ export function slotAt(now: Date): Slot {
   return { daysBefore: hour < 8 ? 1 : 0, date };
 }
 
-const DUE = `${SUMMARY}, c.token, f.phone_e164 as phone, f.instagram, f.email`;
+const due = (now?: Date) => `${summary(now)}, c.token, f.phone_e164 as phone, f.instagram, f.email`;
 
 /** Nothing to do for pages already passed on, so they are left out. */
-const dueCards = (db: Db, { daysBefore, date }: Slot) =>
+const dueCards = (db: Db, { daysBefore, date }: Slot, now: Date) =>
   db.query<DueCard>(
-    `select ${DUE} ${FROM}
+    `select ${due(now)} ${FROM}
      where c.occurs_on = $1::date and $2::smallint = any(e.remind_days_before)
-       and f.archived_at is null and c.revoked_at is null and c.status <> 'forwarded' and c.first_opened_at is null
+       and f.archived_at is null and (c.revoked_at is null or c.revoked_at > $3::timestamptz) and c.status <> 'forwarded' and c.first_opened_at is null
      order by f.tier, lower(f.name)`,
-    [date, daysBefore],
+    [date, daysBefore, now.toISOString()],
   );
 
 /** The next event with a date, for trying out the email. */
 export const nextCard = async (db: Db, from: string) =>
-  (await db.query<DueCard>(`select ${DUE} ${FROM} where c.occurs_on >= $1::date and f.archived_at is null order by c.occurs_on limit 1`, [from]))[0] ?? null;
+  (await db.query<DueCard>(`select ${due()} ${FROM} where c.occurs_on >= $1::date and f.archived_at is null order by c.occurs_on limit 1`, [from]))[0] ?? null;
 
 /** True for one caller only, however many run at once. Failed and abandoned tries can be taken up again. */
 async function claim(db: Db, cardId: string, daysBefore: number): Promise<boolean> {
@@ -56,10 +56,10 @@ export type ReminderRun = { due: number; sent: number; error: string | null };
 export async function runReminders(db: Db, site: string, send: (mail: Mail) => Promise<void>, now = new Date()): Promise<ReminderRun> {
   await prepareNextYear(db, today(now));
   const slot = slotAt(now);
-  const due = await dueCards(db, slot);
+  const waiting = await dueCards(db, slot, now);
   const mine: DueCard[] = [];
-  for (const card of due) if (await claim(db, card.id, slot.daysBefore)) mine.push(card);
-  if (mine.length === 0) return { due: due.length, sent: 0, error: null };
+  for (const card of waiting) if (await claim(db, card.id, slot.daysBefore)) mine.push(card);
+  if (mine.length === 0) return { due: waiting.length, sent: 0, error: null };
 
   let error: string | null = null;
   try {
@@ -72,7 +72,7 @@ export async function runReminders(db: Db, site: string, send: (mail: Mail) => P
      where days_before = $2 and card_id in (select value::uuid from json_array_elements_text($1::json))`,
     [JSON.stringify(mine.map((c) => c.id)), slot.daysBefore, error],
   );
-  return { due: due.length, sent: error ? 0 : mine.length, error };
+  return { due: waiting.length, sent: error ? 0 : mine.length, error };
 }
 
 export type SentReminder = { cardId: string; personName: string; title: string; daysBefore: number; at: string; sent: boolean; error: string | null };

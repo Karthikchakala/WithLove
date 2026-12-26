@@ -95,7 +95,7 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
       <Group legend="Reminders and timing">
         <Check label="Email me at 8 PM the day before" hint="Skipped if you've already forwarded the link." checked={value.remindBefore} onChange={(on) => set("remindBefore", on)} />
         <Check label="Email me at 8 AM on the day" checked={value.remindOnDay} onChange={(on) => set("remindOnDay", on)} />
-        <Check label="Keep the page locked until the date" hint="If they open the link early, they see a countdown to midnight." checked={value.locked} onChange={(on) => set("locked", on)} />
+        <Check label="Keep the page locked until the date" hint="If they open the link early, they see a countdown to midnight. Either way, it closes when the day ends. Without a date, it closes 24 hours after you mark it ready." checked={value.locked} onChange={(on) => set("locked", on)} />
       </Group>
     </>
   );

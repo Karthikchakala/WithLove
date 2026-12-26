@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createEvent, deleteEvent, getCard, setStatus, updateCard } from "@/features/events/data";
+import { createEvent, deleteEvent, getCard, setExpiry, setStatus, updateCard } from "@/features/events/data";
 import { cardEdit, eventInput } from "@/features/events/schema";
 import { chooseDraft, draftInput, draftRequest, saveDrafts } from "@/features/drafts/data";
 import { aiIsSetUp, writeDrafts } from "@/features/drafts/gemini";
@@ -59,6 +59,13 @@ export async function setStatusAction(cardId: string, status: "draft" | "ready" 
   const saved = await attempt(async () =>
     setStatus(await database(), id.parse(cardId), z.enum(["draft", "ready", "forwarded"]).parse(status)),
   );
+  refreshAll();
+  return "errors" in saved ? saved.errors : null;
+}
+
+export async function setExpiryAction(cardId: string, expiry: "reopen" | "never" | "usual"): Promise<FormErrors | null> {
+  await requireOwner();
+  const saved = await attempt(async () => setExpiry(await database(), id.parse(cardId), z.enum(["reopen", "never", "usual"]).parse(expiry)));
   refreshAll();
   return "errors" in saved ? saved.errors : null;
 }

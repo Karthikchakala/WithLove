@@ -12,7 +12,7 @@ import { ContactDetails } from "@/features/people/ProfileParts";
 import { aiIsSetUp } from "@/features/drafts/gemini";
 import { requireOwner } from "@/lib/auth";
 import { driveIsSetUp } from "@/lib/drive";
-import { formatDate, fromNow, today } from "@/lib/dates";
+import { formatClosing, formatDate, fromNow, today } from "@/lib/dates";
 import { database } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
 import { availableTemplates } from "@/templates/registry";
@@ -60,6 +60,7 @@ export default async function Page({ params, searchParams }: Props) {
               status={card.status}
               link={`${await siteUrl()}/c/${card.token}`}
               person={person!}
+              closes={card.closesAt === null ? null : formatClosing(card.closesAt)}
               lockedUntil={card.lockedUntilDate && card.occursOn && card.occursOn > today() ? formatDate(card.occursOn) : null}
             />
           </section>

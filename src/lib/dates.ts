@@ -36,6 +36,10 @@ export function formatDate(date: string, withYear = true): string {
   });
 }
 
+/** The last minute a link works. Midnight reads as "27 Dec 2026, 11:59 pm", so it's clear which day that is. */
+export const formatClosing = (closesAt: number) =>
+  new Date(closesAt - 60_000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", hour12: true, timeZone: TIME_ZONE });
+
 export function fromNow(date: string, from: string): string {
   const days = daysBetween(from, date);
   if (days === 0) return "Today";

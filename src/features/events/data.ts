@@ -4,9 +4,10 @@ import { dateIn, nextOccurrence } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { FormProblem } from "@/lib/forms";
 import { TEMPLATES } from "@/templates/registry";
+import { CLOSES, CLOSES_AT, startWindow } from "./window";
 import type { BirthdaySteps, CardEdit, EventInput, EventKind, Track } from "./schema";
 
-export type CardStatus = "unfinished" | "ready" | "forwarded" | "opened";
+export type CardStatus = "unfinished" | "ready" | "forwarded" | "opened" | "expired";
 
 export type CardSummary = {
   id: string;
@@ -21,20 +22,21 @@ export type CardSummary = {
   status: CardStatus;
 };
 
-/** One definition of status, so every screen agrees. Opening the page outranks everything else. */
-const STATUS = `case when c.first_opened_at is not null then 'opened'
+/** One definition of status, so every screen agrees. A closed link outranks everything but an unfinished page. */
+const status = (now: Date) => `case when c.status <> 'draft' and ${CLOSES} <= '${now.toISOString()}'::timestamptz then 'expired'
+  when c.first_opened_at is not null then 'opened'
   when c.status = 'draft' then 'unfinished' else c.status::text end`;
 
-export const SUMMARY = `
+export const summary = (now = new Date()) => `
   c.id, c.event_id as "eventId", c.event_kind as kind, e.title, c.friend_id as "personId", f.name as "personName",
-  c.occurs_on::text as "occursOn", ${STATUS} as status,
+  c.occurs_on::text as "occursOn", ${status(now)} as status,
   case when e.kind in ('birthday', 'anniversary') and c.year > e.year then c.year - e.year end as turning`;
 export const FROM = `from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
 
 /** Next events first. Recent ones stay for three days if the link was never passed on. */
 export const comingUp = (db: Db, today: string, limit = 8) =>
   db.query<CardSummary>(
-    `select ${SUMMARY} ${FROM}
+    `select ${summary()} ${FROM}
      where f.archived_at is null and (
        c.occurs_on >= $1::date
        or (c.occurs_on >= $1::date - 3 and c.status <> 'forwarded' and c.first_opened_at is null))
@@ -45,20 +47,20 @@ export const comingUp = (db: Db, today: string, limit = 8) =>
 /** Letters and memories without a date never come up by themselves, so they are listed separately. */
 export const waitingToSend = (db: Db) =>
   db.query<CardSummary>(
-    `select ${SUMMARY} ${FROM}
+    `select ${summary()} ${FROM}
      where f.archived_at is null and c.occurs_on is null and c.status <> 'forwarded' and c.first_opened_at is null
      order by c.created_at desc limit 8`,
   );
 
 export const cardsForPerson = (db: Db, personId: string) =>
   db.query<CardSummary>(
-    `select ${SUMMARY} ${FROM} where c.friend_id = $1 order by c.occurs_on desc nulls first, c.created_at desc`,
+    `select ${summary()} ${FROM} where c.friend_id = $1 order by c.occurs_on desc nulls first, c.created_at desc`,
     [personId],
   );
 
 export const cardsOfKind = (db: Db, kind: EventKind) =>
   db.query<CardSummary>(
-    `select ${SUMMARY} ${FROM} where c.event_kind = $1 and f.archived_at is null
+    `select ${summary()} ${FROM} where c.event_kind = $1 and f.archived_at is null
      order by c.occurs_on desc nulls first, c.created_at desc limit 200`,
     [kind],
   );
@@ -82,16 +84,18 @@ export type CardDetail = CardSummary & {
   track: Track | null;
   templateId: string | null;
   firstOpenedAt: string | null;
+  /** When the link stops working, in milliseconds. Null when it never does. */
+  closesAt: number | null;
   sharedWith: number;
   photoIds: string[];
 };
 
-export async function getCard(db: Db, id: string): Promise<CardDetail | null> {
+export async function getCard(db: Db, id: string, now = new Date()): Promise<CardDetail | null> {
   const [card] = await db.query<CardDetail>(
-    `select ${SUMMARY}, c.token, c.year, e.month, e.day, e.year as "startYear", e.repeats_yearly as "repeatsYearly",
+    `select ${summary(now)}, c.token, c.year, e.month, e.day, e.year as "startYear", e.repeats_yearly as "repeatsYearly",
        e.partner_name as "partnerName", to_json(e.remind_days_before) as "remindDaysBefore",
        e.locked_until_date as "lockedUntilDate", c.content, c.track, c.template_id as "templateId",
-       c.first_opened_at::text as "firstOpenedAt",
+       c.first_opened_at::text as "firstOpenedAt", ${CLOSES_AT} as "closesAt",
        (select count(distinct friend_id)::int from cards where event_id = e.id) as "sharedWith",
        coalesce((select json_agg(media_id order by position) from card_media where card_id = c.id), '[]') as "photoIds"
      ${FROM} where c.id = $1`,
@@ -255,6 +259,12 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
         `update cards set occurs_on = $2, year = $3 where event_id = $1 and (occurs_on is null or occurs_on >= $4::date) returning id`,
         [card.eventId, occursOn, Number((occursOn ?? today).slice(0, 4)), today],
       );
+      // A new date means a new 24 hours, unless expiry is off.
+      await tx.query(
+        `update cards c set revoked_at = case when c.status = 'draft' then null else ${startWindow("$2")} end
+         where c.id in (select value::uuid from json_array_elements_text($1::json)) and c.revoked_at is distinct from 'infinity'`,
+        [JSON.stringify(pages.map((p) => p.id)), new Date().toISOString()],
+      );
       await tx.query(`delete from reminders where card_id in (select value::uuid from json_array_elements_text($1::json))`, [
         JSON.stringify(pages.map((p) => p.id)),
       ]);
@@ -278,13 +288,23 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
   });
 }
 
-export async function setStatus(db: Db, id: string, status: "draft" | "ready" | "forwarded") {
+export async function setStatus(db: Db, id: string, status: "draft" | "ready" | "forwarded", now = new Date()) {
   const card = await getCard(db, id);
   if (!card) throw new FormProblem("form", "This page no longer exists");
   await db.query(
-    `update cards set status = $2::card_status, forwarded_at = case when $2 = 'forwarded' then now() end where id = $1`,
-    [id, status],
+    // The 24 hours start when the link is switched on. Marking it forwarded, or not, doesn't restart them.
+    `update cards c set status = $2::card_status, forwarded_at = case when $2 = 'forwarded' then now() end,
+       revoked_at = case when $2 = 'draft' then null when c.status = 'draft' then ${startWindow("$3")} else c.revoked_at end
+     where id = $1`,
+    [id, status, now.toISOString()],
   );
+}
+
+/** Opens a link again for 24 hours, keeps it open for good, or goes back to the usual rule. */
+export async function setExpiry(db: Db, id: string, expiry: "reopen" | "never" | "usual", now = new Date()) {
+  const next = { reopen: `$2::timestamptz + interval '24 hours'`, never: `case when $2::text is not null then 'infinity'::timestamptz end`, usual: startWindow("$2") }[expiry];
+  const changed = await db.query(`update cards c set revoked_at = ${next} where c.id = $1 and c.status <> 'draft' returning c.id`, [id, now.toISOString()]);
+  if (changed.length === 0) throw new FormProblem("form", "Mark the page as ready first");
 }
 
 /** Removes the event and every page made for it, for everyone. */

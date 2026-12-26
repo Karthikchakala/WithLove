@@ -66,6 +66,8 @@ Drive copies are never touched.
 ## Rules
 
 - **Owner access** is checked on the server in every admin page and action, against `ADMIN_EMAIL`.
+- **Links close after their day** (midnight to midnight in India), checked on the server for the page and its photos
+  (`src/features/events/window.ts`). Nothing is deleted; the owner can reopen one for 24 hours or turn its expiry off.
 - **Links** work for anyone who has them, so tokens are random, pages are not indexed, and links can be revoked.
 - **Database** access is server-only, through a direct Postgres connection. RLS is on with no policies.
 - **One link per person**, even for festivals and shared memories.
