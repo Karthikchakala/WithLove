@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, useEffect, useRef, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { QualityGovernor, type QualitySettings } from "./quality";
 
 export type StageStats = { fps: number; dpr: number; drawCalls: number; triangles: number };
@@ -19,10 +19,13 @@ type Props = {
 
 /** The one canvas every 3D scene renders into. */
 export default function Stage3D({ quality, measure, onStats, onGiveUp, children }: Props) {
+  const [onScreen, setOnScreen] = useState(true);
   return (
     <SceneErrorBoundary onError={() => onGiveUp("scene error")}>
       <Canvas
         shadows="percentage"
+        // Drawing a scene that has been scrolled away would slow the scrolling itself.
+        frameloop={onScreen ? "always" : "never"}
         dpr={Math.min(window.devicePixelRatio, quality.maxDpr)}
         camera={{ fov: 35, near: 0.1, far: 40 }}
         gl={{ antialias: quality.antialias, powerPreference: "high-performance", stencil: false }}
@@ -30,14 +33,16 @@ export default function Stage3D({ quality, measure, onStats, onGiveUp, children 
         style={{ touchAction: "pan-y" }}
         aria-hidden
       >
-        <Monitor measure={measure} onStats={onStats} onGiveUp={onGiveUp} />
+        <Monitor onScreen={setOnScreen} measure={measure} onStats={onStats} onGiveUp={onGiveUp} />
         {children}
       </Canvas>
     </SceneErrorBoundary>
   );
 }
 
-function Monitor({ measure, onStats, onGiveUp }: Pick<Props, "measure" | "onStats" | "onGiveUp">) {
+type MonitorProps = Pick<Props, "measure" | "onStats" | "onGiveUp"> & { onScreen: (visible: boolean) => void };
+
+function Monitor({ measure, onStats, onGiveUp, onScreen }: MonitorProps) {
   const gl = useThree((s) => s.gl);
   const setDpr = useThree((s) => s.setDpr);
   const governor = useRef<QualityGovernor | null>(null);
@@ -52,6 +57,12 @@ function Monitor({ measure, onStats, onGiveUp }: Pick<Props, "measure" | "onStat
     canvas.addEventListener("webglcontextlost", lost);
     return () => canvas.removeEventListener("webglcontextlost", lost);
   }, [gl, onGiveUp]);
+
+  useEffect(() => {
+    const watcher = new IntersectionObserver(([entry]) => onScreen(entry!.isIntersecting));
+    watcher.observe(gl.domElement);
+    return () => watcher.disconnect();
+  }, [gl, onScreen]);
 
   useFrame((_, delta) => {
     if (!measure) return;

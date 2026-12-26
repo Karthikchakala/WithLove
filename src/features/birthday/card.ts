@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { track, type Track } from "@/features/events/schema";
+import type { GiftPhoto } from "@/features/gift/Gallery";
 
 /** What the page needs. The birth year stays on the server; only the age is sent. */
 export type BirthdayCard = {
@@ -8,12 +10,16 @@ export type BirthdayCard = {
   from: string | null;
   qualities: string[];
   message: string | null;
+  photos: GiftPhoto[];
+  track: Track | null;
 };
 
 export type BirthdayCardRow = {
   /** Which birthday this card is for. */
   year: number;
   content: unknown;
+  track?: unknown;
+  photos?: { id: string; width: number; height: number }[];
   friend: { name: string; nickname: string | null };
   event: { month: number; day: number; year: number | null };
 };
@@ -36,10 +42,13 @@ export function ageOnCard(birthYear: number | null, cardYear: number): number | 
   return age > 0 ? age : null;
 }
 
-export function toBirthdayCard(row: BirthdayCardRow): BirthdayCard {
+/** `photoBase` differs because friends and the owner load photos through different checks. */
+export function toBirthdayCard(row: BirthdayCardRow, photoBase = ""): BirthdayCard {
   const content = contentSchema.parse(row.content ?? {});
   return {
     ...content,
+    track: track.nullable().catch(null).parse(row.track ?? null),
+    photos: (row.photos ?? []).map(({ id, width, height }) => ({ src: `${photoBase}/${id}`, width, height })),
     name: row.friend.nickname?.trim() || row.friend.name,
     age: ageOnCard(row.event.year, row.year),
     // 2000 is a leap year, so 29 February formats correctly.

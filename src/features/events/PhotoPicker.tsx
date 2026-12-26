@@ -21,16 +21,16 @@ export function PhotoPicker({ value, onChange, onBusy }: { value: string[]; onCh
       return all.filter((u) => u.key !== key);
     });
 
-  const send = async ({ key, file }: Upload) => {
+  const send = async ({ key, file }: Upload): Promise<string | null> => {
     try {
       const photo = await shrinkPhoto(file);
       const reply = await fetch(`/admin/api/photos?w=${photo.width}&h=${photo.height}`, { method: "POST", body: photo.blob });
       if (!reply.ok) throw new Error();
       const { id } = (await reply.json()) as { id: string };
-      onChange((ids) => [...ids, id]);
-      remove(key);
+      return id;
     } catch {
       setUploads((all) => all.map((u) => (u.key === key ? { ...u, state: "failed" } : u)));
+      return null;
     }
   };
 
@@ -40,9 +40,21 @@ export function PhotoPicker({ value, onChange, onBusy }: { value: string[]; onCh
     const added = files.slice(0, room).map((file): Upload => ({ key: crypto.randomUUID(), file, preview: URL.createObjectURL(file), state: "uploading" }));
     setUploads((all) => [...all, ...added]);
     // Two at a time: phones run out of memory shrinking many large photos at once.
-    const queue = [...added];
+    // Small photos finish first, so each one waits its turn to keep the order they were picked in.
+    const results: (string | null)[] = [];
+    let started = 0;
+    let placed = 0;
     const work = async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) await send(next);
+      while (started < added.length) {
+        const index = started++;
+        results[index] = await send(added[index]!);
+        for (; placed < added.length && results[placed] !== undefined; placed++) {
+          const id = results[placed];
+          if (!id) continue;
+          onChange((ids) => [...ids, id]);
+          remove(added[placed]!.key);
+        }
+      }
     };
     await Promise.all([work(), work()]);
   };

@@ -1,11 +1,14 @@
+import { z } from "zod";
 import { today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { toBirthdayCard, type BirthdayCard, type BirthdayCardRow } from "./card";
 
 const ROW = `
-  select c.year, c.content, c.occurs_on::text as "occursOn", e.locked_until_date as locked,
+  select c.year, c.content, c.track, c.occurs_on::text as "occursOn", e.locked_until_date as locked,
     json_build_object('name', f.name, 'nickname', f.nickname) as friend,
-    json_build_object('month', e.month, 'day', e.day, 'year', e.year) as event
+    json_build_object('month', e.month, 'day', e.day, 'year', e.year) as event,
+    (select coalesce(json_agg(json_build_object('id', m.id, 'width', m.width, 'height', m.height) order by cm.position), '[]')
+     from card_media cm join media m on m.id = cm.media_id where cm.card_id = c.id) as photos
   from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id
   where c.event_kind = 'birthday'`;
 type Row = BirthdayCardRow & { occursOn: string; locked: boolean };
@@ -19,16 +22,27 @@ export async function loadPublicCard(db: Db, token: string, now = new Date()): P
   if (!isToken(token)) return null;
   const [row] = await db.query<Row>(`${ROW} and c.token = $1 and c.status in ('ready', 'forwarded') and c.revoked_at is null`, [token]);
   if (!row) return null;
-  const card = toBirthdayCard(row);
+  const card = toBirthdayCard(row, `/c/${token}/photos`);
   return row.locked && row.occursOn > today(now)
     ? { state: "locked", name: card.name, opensOn: row.occursOn }
     : { state: "open", card };
 }
 
+/** Where a photo is stored, if this link is open and the photo is on its page. */
+export async function publicPhotoPath(db: Db, token: string, photoId: string, now = new Date()): Promise<string | null> {
+  if (!z.uuid().safeParse(photoId).success || (await loadPublicCard(db, token, now))?.state !== "open") return null;
+  const [photo] = await db.query<{ path: string }>(
+    `select m.storage_path as path from cards c join card_media cm on cm.card_id = c.id join media m on m.id = cm.media_id
+     where c.token = $1 and m.id = $2`,
+    [token, photoId],
+  );
+  return photo?.path ?? null;
+}
+
 /** The owner's preview works at any stage. */
 export async function loadPreview(db: Db, id: string): Promise<BirthdayCard | null> {
   const [row] = await db.query<Row>(`${ROW} and c.id = $1`, [id]);
-  return row ? toBirthdayCard(row) : null;
+  return row ? toBirthdayCard(row, "/admin/api/photos") : null;
 }
 
 /** Remembers the first time only. Pages that aren't open yet can't be marked. */

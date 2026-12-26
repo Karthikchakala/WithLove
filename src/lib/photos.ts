@@ -42,3 +42,12 @@ export async function openPhoto(path: string): Promise<{ url: string } | { bytes
   if (error) throw new Error(`Photo link failed: ${error.message}`);
   return { url: data.signedUrl };
 }
+
+/** Sends the photo, by way of a temporary link when it's in Supabase. */
+export async function photoResponse(path: string): Promise<Response> {
+  const photo = await openPhoto(path);
+  const cache = { "Cache-Control": "private, max-age=1800" };
+  return "url" in photo
+    ? new Response(null, { status: 302, headers: { ...cache, Location: photo.url } })
+    : new Response(photo.bytes, { headers: { ...cache, "Content-Type": photo.type } });
+}

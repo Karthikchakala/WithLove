@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadPublicCard, recordOpened } from "@/features/birthday/load";
+import { loadPreview, loadPublicCard, publicPhotoPath, recordOpened } from "@/features/birthday/load";
 import * as events from "@/features/events/data";
 import { cardEdit, eventInput } from "@/features/events/schema";
 import { addPerson, listPeople, setArchived } from "@/features/people/data";
@@ -117,6 +117,26 @@ describe("links", () => {
     await recordOpened(db, token, onTheDay);
     expect(await status()).toBe("opened");
     expect(await loadPublicCard(db, "x".repeat(24), onTheDay)).toBeNull();
+  });
+  it("show their own photos and song, and only while the page is open", async () => {
+    const photo = (path: string) => events.addMedia(db, { path, width: 40, height: 30 });
+    const [first, second, other] = [await photo("first.webp"), await photo("second.webp"), await photo("other.webp")];
+    const track = { id: 1, title: "T", artist: "A", artwork: "https://is1-ssl.mzstatic.com/a.jpg", preview: "https://audio-ssl.itunes.apple.com/a.m4a" };
+    const [id] = await create({ kind: "birthday", personIds: [await person("Photos")], photoIds: [second, first], track, date: { month: 1, day: 10, year: null } });
+    await create({ kind: "birthday", personIds: [await person("Else")], photoIds: [other], date: { month: 1, day: 10, year: null } });
+    const { token } = (await events.getCard(db, id!))!;
+    const [before, onTheDay] = [indiaNoon("2027-01-09"), indiaNoon("2027-01-10")];
+
+    expect(await publicPhotoPath(db, token, first, onTheDay)).toBeNull();
+    await events.setStatus(db, id!, "ready");
+    expect(await publicPhotoPath(db, token, first, before)).toBeNull();
+    expect(await publicPhotoPath(db, token, first, onTheDay)).toBe("first.webp");
+    expect(await publicPhotoPath(db, token, other, onTheDay)).toBeNull();
+    expect(await publicPhotoPath(db, token, "nonsense", onTheDay)).toBeNull();
+    expect(await loadPublicCard(db, token, onTheDay)).toMatchObject({
+      card: { track, photos: [{ src: `/c/${token}/photos/${second}`, width: 40, height: 30 }, { src: `/c/${token}/photos/${first}` }] },
+    });
+    expect((await loadPreview(db, id!))!.photos[0]!.src).toBe(`/admin/api/photos/${second}`);
   });
   it("can't be marked ready while that kind of page doesn't exist", async () => {
     const [id] = await create({ kind: "letter", personIds: [await person("Dead")], title: "L", message: "Hi" });

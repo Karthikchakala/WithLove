@@ -445,23 +445,25 @@ function Smoke({ lit, perCandle }: { lit: readonly boolean[]; perCandle: number 
   const material = useMemo(createSmokeMaterial, []);
   useEffect(() => () => material.dispose(), [material]);
   const outAt = useRef<(number | null)[]>(Array(CANDLES).fill(null));
-  const clock = useThree((s) => s.clock);
+  // Kept here because the shared clock restarts whenever the scene is paused off screen.
+  const time = useRef(0);
   const count = CANDLES * perCandle;
 
   useEffect(() => {
     lit.forEach((isLit, i) => {
       if (isLit) outAt.current[i] = null;
-      else outAt.current[i] ??= clock.elapsedTime;
+      else outAt.current[i] ??= time.current;
     });
-  }, [lit, clock]);
+  }, [lit]);
 
-  useFrame(({ clock: now }) => {
+  useFrame((_, delta) => {
+    time.current += delta;
     let active = false;
     for (let c = 0; c < CANDLES; c++) {
       const start = outAt.current[c];
       const [x, z] = candleSpots[c]!;
       for (let p = 0; p < perCandle; p++) {
-        const age = start == null ? 2 : (now.elapsedTime - start - p * 0.1) / SMOKE_SECONDS;
+        const age = start == null ? 2 : (time.current - start - p * 0.1) / SMOKE_SECONDS;
         const visible = age > 0 && age < 1;
         active ||= visible || (start != null && age <= 0);
         dummy.position.set(x + Math.sin(age * 6 + c) * 0.09 * age, FLAME_Y + age * 0.8, z + Math.cos(age * 5 + c) * 0.06 * age);

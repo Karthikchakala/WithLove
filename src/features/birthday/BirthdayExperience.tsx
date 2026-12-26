@@ -5,6 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BlowReading } from "@/features/blow/detector";
 import { MIC_UNAVAILABLE, useBlow, type MicState } from "@/features/blow/useBlow";
 import { chooseTier, QUALITY, readDevice, type QualityTier } from "@/features/stage/quality";
+import { Gallery } from "@/features/gift/Gallery";
+import { SongPlayer } from "@/features/gift/SongPlayer";
+import { useSong } from "@/features/gift/useSong";
 import type { StageStats } from "@/features/stage/Stage3D";
 import { Cake2D } from "./Cake2D";
 import type { BirthdayCard } from "./card";
@@ -61,6 +64,9 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
     return () => timers.current.forEach(clearTimeout);
   }, []);
 
+  const song = useSong(card.track);
+  const playSong = song.play;
+
   const later = (run: () => void, ms: number) => timers.current.push(setTimeout(run, ms));
 
   const putOut = useCallback((index: number) => {
@@ -71,8 +77,11 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
     setOpenedBy((already) => already ?? by);
     // One after another looks like breath moving across the cake.
     for (let i = 0; i < CANDLES; i++) later(() => putOut(i), i * 110);
-    later(() => setPhase("open"), CANDLES * 110 + 500);
-  }, [putOut]);
+    later(() => {
+      setPhase("open");
+      playSong();
+    }, CANDLES * 110 + 500);
+  }, [putOut, playSong]);
 
   // Written straight to the DOM: re-rendering React 30 times a second would cost frames.
   const onReading = useCallback((r: BlowReading) => {
@@ -101,6 +110,7 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
   const begin = () => {
     setPhase("candles");
     void mic.start();
+    song.unlock();
     // Their surprise matters more than our tracking, so a failure here is ignored.
     void onBegin?.().catch(() => {});
     later(() => setWaited(true), GIFT_BUTTON_MS);
@@ -108,6 +118,7 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
 
   const again = () => {
     mic.stop();
+    song.reset();
     timers.current.forEach(clearTimeout);
     timers.current = [];
     peak.current = null;
@@ -149,96 +160,110 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
   const canTap = phase === "candles" ? putOut : ignore;
 
   return (
-    <main className={styles.page}>
-      <FloatingSprinkles />
+    <main>
+      <div className={styles.page}>
+        <FloatingSprinkles />
 
-      <header className={styles.greeting}>
-        <p className={styles.date}>
-          <CalendarIcon /> {card.dateLabel}
-        </p>
-        <h1>
-          Happy birthday, <span>{card.name}!</span>
-        </h1>
-        <Qualities words={card.qualities} />
-        <p className={styles.from}>{card.from ?? "Someone"} threw a little party just for you.</p>
-      </header>
+        <header className={styles.greeting}>
+          <p className={styles.date}>
+            <CalendarIcon /> {card.dateLabel}
+          </p>
+          <h1>
+            Happy birthday, <span>{card.name}!</span>
+          </h1>
+          <Qualities words={card.qualities} />
+          <p className={styles.from}>{card.from ?? "Someone"} threw a little party just for you.</p>
+        </header>
 
-      <div className={styles.stage} role="img" aria-label={cakeLabel(card.age)}>
-        {tier === "2d" && <Cake2D lit={lit} onCandle={canTap} age={card.age} />}
-        {tier && tier !== "2d" && (
-          <Cake3D
-            quality={QUALITY[tier]}
-            lit={lit}
-            celebrate={phase === "open"}
-            measure={phase !== "start"}
-            onCandle={canTap}
-            onStats={onStats}
-            onGiveUp={giveUp}
-            age={card.age}
-          />
-        )}
+        <div className={styles.stage} role="img" aria-label={cakeLabel(card.age)}>
+          {tier === "2d" && <Cake2D lit={lit} onCandle={canTap} age={card.age} />}
+          {tier && tier !== "2d" && (
+            <Cake3D
+              quality={QUALITY[tier]}
+              lit={lit}
+              celebrate={phase === "open"}
+              measure={phase !== "start"}
+              onCandle={canTap}
+              onStats={onStats}
+              onGiveUp={giveUp}
+              age={card.age}
+            />
+          )}
+        </div>
+
+        <section className={styles.actions}>
+          {phase === "start" && (
+            <>
+              <button className={styles.primary} onClick={begin} disabled={!tier}>
+                Tap to begin
+              </button>
+              <p>Allow the mic to blow out your candles. Nothing is recorded.</p>
+            </>
+          )}
+
+          {phase === "candles" && (
+            <>
+              {mic.state === "listening" && (
+                <div className={styles.meter} aria-hidden>
+                  <div ref={meter} />
+                </div>
+              )}
+              {showGift && (
+                <button
+                  className={`${styles.primary} ${styles.appear}`}
+                  onClick={() => {
+                    mic.stop();
+                    open("gift button");
+                  }}
+                >
+                  <GiftIcon /> Open my gift
+                </button>
+              )}
+              <p role="status">{openedBy ? "Whoosh!" : MIC_HINT[mic.state]}</p>
+            </>
+          )}
+
+          {phase === "open" && (
+            <>
+              <p role="status" className={styles.message}>
+                {card.message ?? "Make a wish. This year is yours."}
+              </p>
+              {card.track && <SongPlayer track={card.track} song={song} />}
+              {card.photos.length > 0 && (
+                <button className={styles.primary} onClick={showPhotos}>
+                  See your photos
+                </button>
+              )}
+              {testing && (
+                <button className={styles.primary} onClick={again}>
+                  Try again
+                </button>
+              )}
+            </>
+          )}
+
+          {testing && phase !== "start" && (
+            <details className={styles.details}>
+              <summary>Test details</summary>
+              <p>
+                Mic now: <span ref={readout}>no reading</span>
+              </p>
+              <Report text={report} />
+            </details>
+          )}
+        </section>
       </div>
-
-      <section className={styles.actions}>
-        {phase === "start" && (
-          <>
-            <button className={styles.primary} onClick={begin} disabled={!tier}>
-              Tap to begin
-            </button>
-            <p>Allow the mic to blow out your candles. Nothing is recorded.</p>
-          </>
-        )}
-
-        {phase === "candles" && (
-          <>
-            {mic.state === "listening" && (
-              <div className={styles.meter} aria-hidden>
-                <div ref={meter} />
-              </div>
-            )}
-            {showGift && (
-              <button
-                className={`${styles.primary} ${styles.appear}`}
-                onClick={() => {
-                  mic.stop();
-                  open("gift button");
-                }}
-              >
-                <GiftIcon /> Open my gift
-              </button>
-            )}
-            <p role="status">{openedBy ? "Whoosh!" : MIC_HINT[mic.state]}</p>
-          </>
-        )}
-
-        {phase === "open" && (
-          <>
-            <p role="status" className={styles.message}>
-              {card.message ?? "Make a wish. This year is yours."}
-            </p>
-            {testing && (
-              <button className={styles.primary} onClick={again}>
-                Try again
-              </button>
-            )}
-          </>
-        )}
-
-        {testing && phase !== "start" && (
-          <details className={styles.details}>
-            <summary>Test details</summary>
-            <p>
-              Mic now: <span ref={readout}>no reading</span>
-            </p>
-            <Report text={report} />
-          </details>
-        )}
-      </section>
+      {phase === "open" && card.photos.length > 0 && <Gallery id="photos" photos={card.photos} />}
     </main>
   );
 }
 
 const ignore = () => {};
+
+const showPhotos = () =>
+  document.getElementById("photos")?.scrollIntoView({
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+  });
 
 const cakeLabel = (age: number | null) =>
   age === null ? "A birthday cake with five candles" : `A birthday cake with five candles and balloons showing ${age}`;

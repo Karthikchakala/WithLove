@@ -15,7 +15,8 @@ The app reminds the owner; the owner forwards the link by hand. **It never conta
 6. The owner forwards the link and marks it forwarded. The first tap on the page marks it opened.
 
 After a yearly event passes, opening the dashboard prepares next year's card as unfinished.
-Only birthdays have a public page so far (`PAGE_BUILT`). It doesn't show photos or play the song yet.
+Only birthdays have a public page so far (`PAGE_BUILT`). Its photos load through the
+same link checks as the page; the song is a looping 30-second Apple preview that starts when the gift opens.
 
 ## Running it
 
