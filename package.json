@@ -8,7 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check-setup": "node --disable-warning=ExperimentalWarning scripts/check-setup.mts"
+    "check-setup": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-setup.mts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
