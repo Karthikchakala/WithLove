@@ -9,14 +9,23 @@ export type Db = {
   transaction<T>(run: (db: Db) => Promise<T>): Promise<T>;
 };
 
-const store = globalThis as typeof globalThis & { appDatabase?: Promise<Db> };
+const store = globalThis as typeof globalThis & { appDatabase?: { from: string; db: Promise<Db> } };
 
 export function database(): Promise<Db> {
-  // A failed start isn't remembered, so the next request can try again.
-  return (store.appDatabase ??= open().catch((error) => {
-    store.appDatabase = undefined;
-    throw error;
-  }));
+  // `next dev` picks up new settings without restarting. Keeping the old connection would then
+  // quietly go on saving to the local test database after the real one was added.
+  const from = `${LOCAL_TEST_MODE} ${process.env.DATABASE_URL ?? ""}`;
+  if (store.appDatabase?.from === from) return store.appDatabase.db;
+  const opened = {
+    from,
+    // A failed start isn't remembered, so the next request can try again.
+    db: open().catch((error) => {
+      if (store.appDatabase === opened) store.appDatabase = undefined;
+      throw error;
+    }),
+  };
+  store.appDatabase = opened;
+  return opened.db;
 }
 
 async function open(): Promise<Db> {

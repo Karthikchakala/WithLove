@@ -2,11 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { runRemindersAction, sendTestEmailAction } from "@/app/admin/actions";
+import { reach } from "@/lib/reach";
 
 export function ReminderTools() {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  const run = (action: () => Promise<string>) => start(async () => setMessage(await action()));
+  const run = (action: () => Promise<string>) => start(async () => {
+    const reply = await reach(action);
+    setMessage("failed" in reply ? reply.failed : reply.value);
+  });
   return (
     <div className="mb-4">
       <div className="flex flex-wrap gap-2">

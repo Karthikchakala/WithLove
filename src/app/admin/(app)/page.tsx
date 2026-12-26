@@ -55,7 +55,7 @@ export default async function Page() {
 
       <section className="mt-10">
         <SectionTitle>Add an event</SectionTitle>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {EVENT_KINDS.map((kind) => (
             <li key={kind.id}>
               <Link href={`/admin/events/${kind.id}`} className="panel lift flex h-full items-start gap-4 p-4 sm:p-5">

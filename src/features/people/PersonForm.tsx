@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { savePersonAction } from "@/app/admin/actions";
 import { Field, FormMessage, Group } from "@/components/fields";
+import { useLeaveWarning } from "@/components/useLeaveWarning";
 import type { FormErrors } from "@/lib/forms";
+import { reach } from "@/lib/reach";
 import type { Person } from "./data";
 import { TIERS } from "./schema";
 
@@ -26,7 +28,7 @@ export function PersonFields({ value, onChange, errors, prefix = "", withNote }:
   const error = (key: keyof PersonDraft) => errors[prefix + key];
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Name" error={error("name")}>{(p) => <input {...p} {...bind("name")} autoComplete="off" />}</Field>
         <Field label="Nickname (optional)" hint="Used on their pages" error={error("nickname")}>{(p) => <input {...p} {...bind("nickname")} autoComplete="off" />}</Field>
         <Field label="Phone number" error={error("phone")}>{(p) => <input {...p} {...bind("phone")} type="tel" autoComplete="off" />}</Field>
@@ -34,7 +36,7 @@ export function PersonFields({ value, onChange, errors, prefix = "", withNote }:
       </div>
       <Field label="Email (optional)" error={error("email")}>{(p) => <input {...p} {...bind("email")} type="email" autoComplete="off" />}</Field>
       <Group legend="Priority">
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {TIERS.map((tier) => (
             <label key={tier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 has-checked:border-rose has-checked:bg-rose/5">
               <input type="radio" name={`${prefix}tier`} checked={value.tier === tier.id} onChange={() => onChange({ ...value, tier: tier.id })} className="size-5 accent-berry" />
@@ -62,6 +64,8 @@ export function PersonForm({ person }: { person?: Person }) {
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, startSaving] = useTransition();
+  const [first] = useState(draft);
+  useLeaveWarning(draft !== first && !saving);
   return (
     <form
       className="space-y-5"
@@ -69,8 +73,9 @@ export function PersonForm({ person }: { person?: Person }) {
       onSubmit={(e) => {
         e.preventDefault();
         startSaving(async () => {
-          const result = await savePersonAction(person?.id ?? null, draft);
-          if (result) setErrors(result.errors);
+          const reply = await reach(() => savePersonAction(person?.id ?? null, draft));
+          if ("failed" in reply) setErrors({ form: reply.failed });
+          else if (reply.value) setErrors(reply.value.errors);
         });
       }}
     >

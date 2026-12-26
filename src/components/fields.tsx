@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { FormErrors } from "@/lib/forms";
 
 type FieldProps = {
@@ -27,7 +27,7 @@ export function Group({ legend, hint, error, children }: { legend: string; hint?
     <fieldset className="min-w-0">
       <legend className="mb-1.5 font-semibold">{legend}</legend>
       {children}
-      {(error ?? hint) && <p className={`mt-1.5 ${error ? "text-danger" : "text-muted"}`}>{error ?? hint}</p>}
+      {(error ?? hint) && <p data-problem={error ? "" : undefined} className={`mt-1.5 ${error ? "text-danger" : "text-muted"}`}>{error ?? hint}</p>}
     </fieldset>
   );
 }
@@ -78,9 +78,17 @@ export function DateField({ legend, name, value, onChange, errors, hint, yearLab
 }
 
 export function FormMessage({ errors }: { errors: FormErrors }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  // On a phone the field can be several screens above the button, so go to it.
+  useEffect(() => {
+    if (errors.form) return;
+    const problem = box.current?.closest("form")?.querySelector<HTMLElement>('[aria-invalid="true"], [data-problem]');
+    problem?.focus({ preventScroll: true });
+    problem?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }, [errors]);
   if (Object.keys(errors).length === 0) return null;
   return (
-    <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-danger">
+    <p ref={box} role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-danger">
       {errors.form ?? "Not saved yet. Fix the fields marked in red."}
     </p>
   );

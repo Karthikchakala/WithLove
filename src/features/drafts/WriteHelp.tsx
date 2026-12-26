@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { chooseDraftAction, writeDraftsAction } from "@/app/admin/actions";
 import { Field } from "@/components/fields";
+import { reach } from "@/lib/reach";
 import type { EventKind } from "@/features/events/schema";
 import { LANGUAGES, TONES, type Draft } from "./options";
 
@@ -35,14 +36,15 @@ export function WriteHelp({ subject, ready, onUse }: { subject: DraftSubject; re
   }
   return (
     <div className="panel reveal mt-3 space-y-4 p-4 sm:p-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Tone">{(p) => <select {...p} className="input" value={tone} onChange={(e) => setTone(e.target.value)}>{TONES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>}</Field>
         <Field label="Language">{(p) => <select {...p} className="input" value={language} onChange={(e) => setLanguage(e.target.value)}>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select>}</Field>
       </div>
       <Field label="Anything to include? (optional)">{(p) => <input {...p} className="input" value={mention} onChange={(e) => setMention(e.target.value)} placeholder="The night we missed the last train" />}</Field>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary" disabled={writing} onClick={() => start(async () => {
-          const result = await writeDraftsAction({ ...subject, tone, language, mention });
+          const reply = await reach(() => writeDraftsAction({ ...subject, tone, language, mention }));
+          const result = "failed" in reply ? { error: reply.failed } : reply.value;
           setError("error" in result ? result.error : null);
           if ("drafts" in result) setDrafts(result.drafts);
         })}>{writing ? "Writing…" : drafts.length ? "Write three more" : "Write three versions"}</button>
@@ -57,7 +59,7 @@ export function WriteHelp({ subject, ready, onUse }: { subject: DraftSubject; re
               <button type="button" className="btn-text" onClick={() => {
                 onUse(draft.text);
                 setOpen(false);
-                if (draft.id) void chooseDraftAction(draft.id);
+                if (draft.id) void chooseDraftAction(draft.id).catch(() => {});
               }}>Use this one</button>
             </li>
           ))}

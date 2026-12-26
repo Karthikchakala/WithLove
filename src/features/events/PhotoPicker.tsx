@@ -36,6 +36,15 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
     }
   };
 
+  const retry = async (upload: Upload) => {
+    setUploads((all) => all.map((u) => (u.key === upload.key ? { ...u, state: "uploading" } : u)));
+    const id = await send(upload);
+    if (!id) return;
+    onChange((ids) => [...ids, id]);
+    remove(upload.key);
+    if (keepOriginals) keep(id, upload.file);
+  };
+
   /** In the background, one after another, so the page can be saved without waiting. */
   const queue = useRef(Promise.resolve());
   const keep = (mediaId: string, file: File) => {
@@ -94,8 +103,8 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
             <div className="absolute inset-0 grid place-content-center gap-1 text-center font-semibold">
               {u.state === "uploading" ? "Uploading…" : (
                 <>
-                  <span className="text-danger">Failed</span>
-                  <button type="button" className="text-rose underline" onClick={() => remove(u.key)}>Remove</button>
+                  <button type="button" className="min-h-10 px-2 text-rose underline" onClick={() => void retry(u)}>Try again</button>
+                  <button type="button" className="min-h-10 px-2 text-danger underline" onClick={() => remove(u.key)}>Remove</button>
                 </>
               )}
             </div>

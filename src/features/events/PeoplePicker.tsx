@@ -69,7 +69,7 @@ export function PeoplePicker({ people, many, selected, onSelect, newPerson, onNe
       ) : (
         <button type="button" className="btn-text" onClick={addNew}>Add someone new</button>
       )}
-      {errors.personIds && <p className="text-danger">{errors.personIds}</p>}
+      {errors.personIds && <p data-problem className="text-danger">{errors.personIds}</p>}
     </fieldset>
   );
 }

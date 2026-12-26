@@ -13,12 +13,15 @@ export function CardList({ cards, today, showPerson = true }: { cards: CardSumma
           <Link href={`/admin/cards/${card.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-paper sm:gap-4 sm:px-5">
             <KindIcon kind={card.kind} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-bold">{showPerson ? card.personName : describeCard(card)}</span>
+              <span className="flex items-center justify-between gap-2">
+                <span className="truncate font-bold">{showPerson ? card.personName : describeCard(card)}</span>
+                <span className="shrink-0 sm:hidden"><StatusBadge status={card.status} /></span>
+              </span>
               {showPerson && <span className="block truncate text-muted">{describeCard(card)}</span>}
               <span className="block text-muted sm:hidden">{when(card, today)}</span>
             </span>
             <span className="hidden text-right text-muted sm:block">{when(card, today)}</span>
-            <StatusBadge status={card.status} />
+            <span className="hidden shrink-0 sm:block"><StatusBadge status={card.status} /></span>
           </Link>
         </li>
       ))}

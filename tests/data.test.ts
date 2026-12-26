@@ -98,6 +98,7 @@ describe("editing", () => {
     expect((await events.getCard(db, letter!))!.occursOn).toBeNull();
     const [birthday] = await create({ kind: "birthday", personIds: [p], date: { month: 2, day: 1, year: null } });
     await expect(events.updateCard(db, birthday!, editOf((await events.getCard(db, birthday!))!, { date: null }), TODAY)).rejects.toEqual(problem("date.day"));
+    await expect(events.updateCard(db, birthday!, editOf((await events.getCard(db, birthday!))!, { date: { month: 6, day: 1, year: 2031 } }), TODAY)).rejects.toEqual(problem("date.year"));
   });
 });
 

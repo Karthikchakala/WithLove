@@ -11,6 +11,8 @@ const config: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          // Nobody else's site may show these pages in a frame, where a hidden button could be clicked by mistake.
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=()" },

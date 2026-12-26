@@ -5,7 +5,9 @@ import { saveEventAction } from "@/app/admin/actions";
 import { Check, DateField, Field, FormMessage, Group, NO_DATE, readDate } from "@/components/fields";
 import { NEW_PERSON, type PersonDraft } from "@/features/people/PersonForm";
 import { nextOccurrence } from "@/lib/dates";
+import { useLeaveWarning } from "@/components/useLeaveWarning";
 import type { FormErrors } from "@/lib/forms";
+import { reach } from "@/lib/reach";
 import { NEW_PAGE, PageFields, readPage, type Services } from "./PageFields";
 import { FESTIVALS, findFestival, nextFestivalDate, OCCASIONS } from "./festivals";
 import { PeoplePicker } from "./PeoplePicker";
@@ -45,13 +47,14 @@ export function EventForm({ kind, people, startWith, templates, services, today 
   const [errors, setErrors] = useState<FormErrors>({});
   const [uploading, setUploading] = useState(false);
   const [saving, startSaving] = useTransition();
+  useLeaveWarning(!saving && (page !== NEW_PAGE || title !== ""));
   const hasTitle = kind !== "birthday" && kind !== "anniversary";
   const dateOptional = kind === "letter" || kind === "memory";
   const dateText = DATE_TEXT[kind];
 
   const submit = () =>
     startSaving(async () => {
-      const result = await saveEventAction({
+      const reply = await reach(() => saveEventAction({
         kind, personIds, newPerson,
         date: readDate(date, dateOptional),
         ...(hasTitle && { title }),
@@ -59,8 +62,9 @@ export function EventForm({ kind, people, startWith, templates, services, today 
         ...(kind === "anniversary" && { partnerName }),
         ...(kind === "other" && { repeatsYearly: yearly }),
         ...readPage(page),
-      });
-      if (result) setErrors(result.errors);
+      }));
+      if ("failed" in reply) setErrors({ form: reply.failed });
+      else if (reply.value) setErrors(reply.value.errors);
     });
 
   return (

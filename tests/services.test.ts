@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftInput, draftRequest, saveDrafts } from "@/features/drafts/data";
-import { draftBody, readDrafts } from "@/features/drafts/gemini";
+import { draftBody, inRightLetters, readDrafts } from "@/features/drafts/gemini";
 import { cleanUpPhotos } from "@/features/events/cleanUp";
 import * as events from "@/features/events/data";
 import { eventInput } from "@/features/events/schema";
@@ -144,6 +144,16 @@ describe("writing help", () => {
     expect(sent).toContain("Asha");
     expect(sent).toContain("burnt the maggi");
     for (const secret of ["Reddy", "kept private", "exam", "9876543210", "asha@", "asha.r"]) expect(sent).not.toContain(secret);
+  });
+  it("names the alphabet, so Telugu and Hindi don't come back in English", async () => {
+    const id = await person("Asha");
+    const sent = async (language: string) => draftBody(await draftRequest(db, wanted({ personId: id, language }))).contents[0]!.parts[0]!.text;
+    expect(await sent("Telugu")).toMatch(/Write all three versions in Telugu, in Telugu script/);
+    expect(await sent("Hindi")).toMatch(/Write all three versions in Hindi, in Devanagari script/);
+    expect(await sent("English")).not.toContain("Write all three");
+    expect(inRightLetters(["Meeru, పుట్టినరోజు శుభాకాంక్షలు"], "Telugu")).toBe(true);
+    expect(inRightLetters(["Meeru, पच्चीस साल मुबारक", "Pachees saal ke hone par badhai"], "Hindi")).toBe(false);
+    expect(inRightLetters(["Pachees saal"], "Hindi written in English letters")).toBe(true);
   });
   it("asks who a letter is for, but allows a festival for several people", async () => {
     await expect(draftRequest(db, wanted({ kind: "letter" }))).rejects.toMatchObject({ field: "form" });

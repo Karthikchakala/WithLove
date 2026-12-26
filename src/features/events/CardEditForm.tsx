@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { updateCardAction } from "@/app/admin/actions";
 import { DateField, Field, FormMessage, NO_DATE, readDate } from "@/components/fields";
+import { useLeaveWarning } from "@/components/useLeaveWarning";
 import type { FormErrors } from "@/lib/forms";
+import { reach } from "@/lib/reach";
 import type { CardDetail } from "./data";
 import { DATE_TEXT } from "./EventForm";
 import { PageFields, readPage, type PageDraft, type Services } from "./PageFields";
@@ -31,9 +33,13 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
     locked: card.lockedUntilDate,
   });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, startSaving] = useTransition();
+  // Compared as a whole, so changing a photo, song or scene counts as much as typing.
+  const current = JSON.stringify([title, partnerName, date, happenedOn, page]);
+  const [stored, setStored] = useState({ text: current, justNow: false });
+  const changed = current !== stored.text;
+  useLeaveWarning(changed && !saving);
   const dateText = DATE_TEXT[card.kind];
   const dateOptional = card.kind === "letter" || card.kind === "memory";
 
@@ -41,13 +47,13 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
     <form
       className="space-y-7"
       noValidate
-      onChange={() => setSaved(false)}
       onSubmit={(e) => {
         e.preventDefault();
         startSaving(async () => {
-          const result = await updateCardAction(card.id, { title, partnerName, date: readDate(date, dateOptional), happenedOn: readDate(happenedOn, true), ...readPage(page) });
+          const reply = await reach(() => updateCardAction(card.id, { title, partnerName, date: readDate(date, dateOptional), happenedOn: readDate(happenedOn, true), ...readPage(page) }));
+          const result = "failed" in reply ? { errors: { form: reply.failed } } : reply.value;
           setErrors("errors" in result ? result.errors : {});
-          setSaved(!("errors" in result));
+          if (!("errors" in result)) setStored({ text: current, justNow: true });
         });
       }}
     >
@@ -65,9 +71,9 @@ export function CardEditForm({ card, templates, services }: { card: CardDetail; 
         <p className="text-muted">This event is for {card.sharedWith} people. Title, dates and reminders change for everyone; the message, photos and song change only here.</p>
       )}
       <FormMessage errors={errors} />
-      <div className="flex items-center gap-4">
+      <div className={`flex items-center gap-4 ${changed ? "save-bar" : ""}`}>
         <button className="btn-primary" disabled={saving || uploading}>{uploading ? "Waiting for photos…" : saving ? "Saving…" : "Save changes"}</button>
-        <span role="status" className="font-semibold text-good">{saved && "Saved"}</span>
+        <span role="status" className={changed ? "text-muted" : "font-semibold text-good"}>{changed ? "Not saved yet" : stored.justNow && "Saved"}</span>
       </div>
     </form>
   );

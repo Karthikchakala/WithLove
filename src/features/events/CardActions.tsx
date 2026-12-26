@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { deleteEventAction, setStatusAction } from "@/app/admin/actions";
 import { CopyButton } from "@/components/CopyButton";
 import type { Person } from "@/features/people/data";
+import { reach } from "@/lib/reach";
 import type { CardStatus } from "./data";
 import { contactLinks } from "./describe";
 
@@ -14,7 +15,9 @@ export function CardActions({ cardId, status, link, person, lockedUntil }: Props
   const [busy, start] = useTransition();
   const change = (next: "draft" | "ready" | "forwarded") =>
     start(async () => {
-      const errors = await setStatusAction(cardId, next);
+      const reply = await reach(() => setStatusAction(cardId, next));
+      if ("failed" in reply) return setError(reply.failed);
+      const errors = reply.value;
       setError(errors ? Object.values(errors)[0]! : null);
     });
 
@@ -51,6 +54,7 @@ export function CardActions({ cardId, status, link, person, lockedUntil }: Props
 
 export function DeleteEventButton({ cardId, sharedWith }: { cardId: string; sharedWith: number }) {
   const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
   if (!asking) return <button className="min-h-11 font-semibold text-danger hover:underline" onClick={() => setAsking(true)}>Delete event</button>;
   return (
@@ -59,9 +63,13 @@ export function DeleteEventButton({ cardId, sharedWith }: { cardId: string; shar
         Delete this event{sharedWith > 1 ? ` for all ${sharedWith} people` : ""}, including earlier years? The links stop working, and this can't be undone.
       </p>
       <div className="flex gap-2">
-        <button className="btn bg-red-700 text-white hover:bg-red-800" disabled={busy} onClick={() => start(() => deleteEventAction(cardId))}>Delete event</button>
+        <button className="btn bg-red-700 text-white hover:bg-red-800" disabled={busy} onClick={() => start(async () => {
+          const reply = await reach(() => deleteEventAction(cardId));
+          if ("failed" in reply) setError(reply.failed);
+        })}>{busy ? "Deleting…" : "Delete event"}</button>
         <button className="btn-quiet" onClick={() => setAsking(false)}>Keep it</button>
       </div>
+      {error && <p role="alert" className="text-danger">{error}</p>}
     </div>
   );
 }

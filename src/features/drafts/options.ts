@@ -7,12 +7,13 @@ export const TONES = [
 ] as const;
 export type Tone = (typeof TONES)[number]["id"];
 
+/** `brief` names the alphabet too. With only "Telugu", Gemini often answers in English. */
 export const LANGUAGES = [
-  { id: "English", label: "English" },
-  { id: "Telugu", label: "Telugu" },
-  { id: "Telugu written in English letters", label: "Telugu in English letters" },
-  { id: "Hindi", label: "Hindi" },
-  { id: "Hindi written in English letters", label: "Hindi in English letters" },
+  { id: "English", label: "English", brief: "English" },
+  { id: "Telugu", label: "Telugu", brief: "Telugu, in Telugu script (తెలుగు లిపి)", letters: /\p{Script=Telugu}/u },
+  { id: "Telugu written in English letters", label: "Telugu in English letters", brief: "spoken Telugu, spelled in English letters the way friends text each other" },
+  { id: "Hindi", label: "Hindi", brief: "Hindi, in Devanagari script (देवनागरी लिपि)", letters: /\p{Script=Devanagari}/u },
+  { id: "Hindi written in English letters", label: "Hindi in English letters", brief: "spoken Hindi, spelled in English letters the way friends text each other" },
 ] as const;
 
 export type Draft = { id: string | null; text: string };

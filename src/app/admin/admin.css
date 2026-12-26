@@ -52,6 +52,8 @@
   .page-body > :nth-child(n + 3) { animation-delay: 0.1s; }
   .loading-page { animation: waiting 1.4s 0.15s ease-in-out infinite alternate both; }
   .lift { @apply transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-rose hover:shadow-[0_8px_24px_-12px_rgb(52_32_63/0.35)]; }
+  /* Follows along the bottom of the screen while there is something to save. */
+  .save-bar { @apply sticky bottom-3 z-10 rounded-full border border-line bg-surface/95 p-2 pr-5 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.45)] backdrop-blur; }
   .panel { @apply rounded-2xl border border-line bg-surface; }
 }
 
