@@ -1,20 +1,21 @@
 :root {
-  --night: #1d1426;
-  --night-raised: #2b1f37;
-  --cream: #fff4e6;
-  --muted: #c9b7d1;
-  --rose: #ff8fa3;
-  --line: #4a3a58;
-  color-scheme: dark;
+  --cream: #fbf0e6;
+  --ink: #34203f;
+  --muted: #705d70;
+  --berry: #c2185b;
+  --berry-deep: #a80f4b;
+  --blush: #f8d3da;
+  --line: #e6cfd0;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--night);
-  color: var(--cream);
-  font-family: ui-rounded, "SF Pro Rounded", "Segoe UI Variable", "Segoe UI", Roboto, system-ui, sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
   line-height: 1.5;
 }
 button { font: inherit; touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--berry); outline-offset: 3px; }

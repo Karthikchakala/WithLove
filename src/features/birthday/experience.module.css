@@ -1,0 +1,183 @@
+.page {
+  position: relative;
+  /* svh is the height with the browser's bars showing, so nothing hides behind them. */
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template: "greeting" auto "stage" minmax(17rem, 1fr) "actions" auto / minmax(0, 1fr);
+  padding: max(1.5rem, env(safe-area-inset-top)) env(safe-area-inset-right)
+    max(1.25rem, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  overflow: hidden;
+  background:
+    radial-gradient(60% 30% at 0% 100%, var(--blush), transparent),
+    radial-gradient(60% 30% at 100% 100%, var(--blush), transparent),
+    var(--cream);
+}
+
+.greeting {
+  grid-area: greeting;
+  position: relative;
+  padding-inline: 1.25rem;
+  text-align: center;
+}
+.greeting p { margin: 0; }
+.greeting h1 {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.5rem);
+  line-height: 1.05;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.greeting h1 span { display: block; color: var(--berry); }
+.greeting .date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--berry-deep);
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgb(120 50 70 / 0.1);
+}
+.greeting .qualities {
+  margin-top: 0.35rem;
+  font-family: var(--font-script), cursive;
+  font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.9rem);
+  line-height: 1.4;
+}
+.word {
+  display: inline-block;
+  color: var(--berry);
+  background: linear-gradient(#fbd68a, #fbd68a) 0 88% / 100% 0.18em no-repeat;
+  animation: word 0.45s ease-out;
+}
+@keyframes word {
+  from { opacity: 0; transform: translateY(0.5em); }
+}
+.from { color: var(--muted); }
+
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+/* Out of flow, so the canvas can never stretch the page. */
+.stage > * { position: absolute !important; inset: 0; animation: arrive 0.7s ease-out; }
+@keyframes arrive {
+  from { opacity: 0; }
+}
+
+.actions {
+  grid-area: actions;
+  position: relative;
+  width: min(100%, 30rem);
+  min-height: 7.5rem;
+  margin-inline: auto;
+  padding: 0.5rem 1.25rem 0;
+  text-align: center;
+}
+.actions p {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.actions .message {
+  margin: 0 0 1rem;
+  color: var(--ink);
+  font-size: 1.15rem;
+  white-space: pre-line;
+  animation: appear 0.6s ease-out;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.6rem 1.8rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+.primary {
+  background: var(--berry);
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(194 24 91 / 0.28);
+}
+.primary:disabled { opacity: 0.6; cursor: default; }
+.secondary { background: #fff; border-color: var(--line); color: var(--ink); }
+@media (hover: hover) {
+  .primary:hover:not(:disabled) { background: var(--berry-deep); }
+  .secondary:hover { border-color: var(--berry); }
+}
+.appear { animation: appear 0.6s ease-out; }
+@keyframes appear {
+  from { opacity: 0; transform: translateY(1rem); }
+}
+
+.meter {
+  height: 0.5rem;
+  margin: 0.5rem auto 0.75rem;
+  max-width: 14rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+}
+.meter > div {
+  height: 100%;
+  background: var(--berry);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.sprinkles { position: absolute; inset: 0; pointer-events: none; }
+.sprinkles i {
+  position: absolute;
+  width: 5px;
+  height: 15px;
+  border-radius: 3px;
+  animation: drift ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to { transform: translateY(1.1rem) rotate(24deg); }
+}
+
+.details { margin-top: 0.75rem; text-align: left; color: var(--muted); }
+.details summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.report {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Laptops, and phones or tablets held sideways: cake beside the words. */
+@media (min-aspect-ratio: 5 / 4) {
+  .page {
+    grid-template: "stage greeting" 1fr "stage actions" 1fr / minmax(0, 1.35fr) minmax(17rem, 1fr);
+    column-gap: 1rem;
+    padding-block: 1rem;
+  }
+  .greeting { align-self: end; }
+  .actions { padding-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .appear, .word, .message, .sprinkles i { animation: none; }
+}

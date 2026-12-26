@@ -22,7 +22,7 @@ export default function Stage3D({ quality, measure, onStats, onGiveUp, children 
   return (
     <SceneErrorBoundary onError={() => onGiveUp("scene error")}>
       <Canvas
-        flat
+        shadows="percentage"
         dpr={Math.min(window.devicePixelRatio, quality.maxDpr)}
         camera={{ fov: 35, near: 0.1, far: 40 }}
         gl={{ antialias: quality.antialias, powerPreference: "high-performance", stencil: false }}

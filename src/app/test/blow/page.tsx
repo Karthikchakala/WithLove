@@ -1,8 +1,22 @@
 import type { Metadata } from "next";
-import { BlowTest } from "./BlowTest";
+import { BirthdayExperience } from "@/features/birthday/BirthdayExperience";
+import { toBirthdayCard } from "@/features/birthday/card";
 
-export const metadata: Metadata = { title: "Blow test" };
+export const metadata: Metadata = { title: "Birthday test" };
 
-export default function Page() {
-  return <BlowTest />;
+/** Try any friend without a database: /test/blow?name=Asha&dob=1999-03-14&from=Karthik */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = await searchParams;
+  const text = (key: string, fallback: string) => {
+    const value = query[key];
+    return typeof value === "string" ? value.slice(0, 60) : fallback;
+  };
+  const dob = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(text("dob", "2004-11-01"));
+  const card = toBirthdayCard({
+    year: new Date().getFullYear(),
+    content: { from: text("from", "") },
+    friend: { name: text("name", "Karthik"), nickname: null },
+    event: { month: Number(dob?.[2] ?? 1), day: Number(dob?.[3] ?? 1), year: dob ? Number(dob[1]) : null },
+  });
+  return <BirthdayExperience card={card} testing />;
 }

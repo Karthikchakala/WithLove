@@ -21,8 +21,9 @@ export type Template = {
   load?: () => Promise<{ default: ComponentType<SceneProps> }>;
 };
 
-const budget = { drawCalls: 50, triangles: 60_000 };
+const budget = { drawCalls: 50, triangles: 100_000 };
 
+/** The 10 birthday-first 3D templates. Letters and memories get their own designs: an envelope and a scrapbook. */
 export const TEMPLATES: readonly Template[] = [
   {
     id: "balloon-sky",
@@ -44,7 +45,7 @@ export const TEMPLATES: readonly Template[] = [
     id: "lantern-lake",
     name: "Lantern Lake",
     concept: "Paper lanterns lift off a still lake at night and light up the message.",
-    kinds: ["birthday", "anniversary", "function"],
+    kinds: ["birthday", "anniversary", "special_day", "festival", "other"],
     photos: [1, 6],
     budget,
   },
@@ -92,7 +93,7 @@ export const TEMPLATES: readonly Template[] = [
     id: "firework-harbour",
     name: "Firework Harbour",
     concept: "Fireworks over a low-poly harbour spell out their name.",
-    kinds: ["birthday", "function"],
+    kinds: ["birthday", "festival", "other"],
     photos: [1, 6],
     budget,
   },
@@ -100,7 +101,7 @@ export const TEMPLATES: readonly Template[] = [
     id: "secret-garden",
     name: "Secret Garden",
     concept: "Flowers bloom wherever they tap, uncovering photos among the leaves.",
-    kinds: ["birthday", "anniversary", "function"],
+    kinds: ["birthday", "anniversary", "special_day", "other"],
     photos: [2, 8],
     budget,
   },

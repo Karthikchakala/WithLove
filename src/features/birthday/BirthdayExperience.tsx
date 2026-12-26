@@ -4,12 +4,13 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BlowReading } from "@/features/blow/detector";
 import { MIC_UNAVAILABLE, useBlow, type MicState } from "@/features/blow/useBlow";
-import { Cake2D } from "@/features/stage/Cake2D";
 import { chooseTier, QUALITY, readDevice, type QualityTier } from "@/features/stage/quality";
 import type { StageStats } from "@/features/stage/Stage3D";
-import styles from "./blow.module.css";
+import { Cake2D } from "./Cake2D";
+import type { BirthdayCard } from "./card";
+import styles from "./experience.module.css";
 
-const Cake3D = dynamic(() => import("@/features/stage/Cake3D"), { ssr: false });
+const Cake3D = dynamic(() => import("./Cake3D"), { ssr: false });
 
 const CANDLES = 5;
 const GIFT_BUTTON_MS = 20_000;
@@ -29,7 +30,13 @@ const MIC_HINT: Record<MicState, string> = {
   failed: "The mic didn't start. Tap the candles or open your gift.",
 };
 
-export function BlowTest() {
+type Props = {
+  card: BirthdayCard;
+  /** Adds mic and speed readings for checking real phones. */
+  testing?: boolean;
+};
+
+export function BirthdayExperience({ card, testing = false }: Props) {
   const [device, setDevice] = useState<ReturnType<typeof readDevice> | null>(null);
   const [tier, setTier] = useState<QualityTier | null>(null);
   const [phase, setPhase] = useState<Phase>("start");
@@ -135,37 +142,51 @@ export function BlowTest() {
       `Browser: ${navigator.userAgent}`,
     ].join("\n");
 
+  const canTap = phase === "candles" ? putOut : ignore;
+
   return (
     <main className={styles.page}>
-      <div className={styles.stage}>
-        {tier === "2d" && <Cake2D lit={lit} onCandle={phase === "candles" ? putOut : () => {}} />}
+      <FloatingSprinkles />
+
+      <header className={styles.greeting}>
+        <p className={styles.date}>
+          <CalendarIcon /> {card.dateLabel}
+        </p>
+        <h1>
+          Happy birthday, <span>{card.name}!</span>
+        </h1>
+        <Qualities words={card.qualities} />
+        <p className={styles.from}>{card.from ?? "Someone"} threw a little party just for you.</p>
+      </header>
+
+      <div className={styles.stage} role="img" aria-label={cakeLabel(card.age)}>
+        {tier === "2d" && <Cake2D lit={lit} onCandle={canTap} age={card.age} />}
         {tier && tier !== "2d" && (
           <Cake3D
             quality={QUALITY[tier]}
             lit={lit}
             celebrate={phase === "open"}
             measure={phase !== "start"}
-            onCandle={phase === "candles" ? putOut : () => {}}
+            onCandle={canTap}
             onStats={onStats}
             onGiveUp={giveUp}
+            age={card.age}
           />
         )}
       </div>
 
-      <section className={styles.panel}>
+      <section className={styles.actions}>
         {phase === "start" && (
           <>
-            <h1>Blow out the candles</h1>
-            <p>Allow the mic when asked, then blow. Nothing is recorded.</p>
             <button className={styles.primary} onClick={begin} disabled={!tier}>
               Tap to begin
             </button>
+            <p>Allow the mic to blow out your candles. Nothing is recorded.</p>
           </>
         )}
 
         {phase === "candles" && (
           <>
-            <p role="status">{openedBy ? "Whoosh!" : MIC_HINT[mic.state]}</p>
             {mic.state === "listening" && (
               <div className={styles.meter} aria-hidden>
                 <div ref={meter} />
@@ -179,23 +200,27 @@ export function BlowTest() {
                   open("gift button");
                 }}
               >
-                Open Gift
+                <GiftIcon /> Open my gift
               </button>
             )}
+            <p role="status">{openedBy ? "Whoosh!" : MIC_HINT[mic.state]}</p>
           </>
         )}
 
         {phase === "open" && (
           <>
-            <h1>Your gift is open</h1>
-            <p role="status">Opened by {openedBy}. The real card will appear here.</p>
-            <button className={styles.primary} onClick={again}>
-              Try again
-            </button>
+            <p role="status" className={styles.message}>
+              {card.message ?? "Make a wish. This year is yours."}
+            </p>
+            {testing && (
+              <button className={styles.primary} onClick={again}>
+                Try again
+              </button>
+            )}
           </>
         )}
 
-        {phase !== "start" && (
+        {testing && phase !== "start" && (
           <details className={styles.details}>
             <summary>Test details</summary>
             <p>
@@ -208,6 +233,63 @@ export function BlowTest() {
     </main>
   );
 }
+
+const ignore = () => {};
+
+const cakeLabel = (age: number | null) =>
+  age === null ? "A birthday cake with five candles" : `A birthday cake with five candles and balloons showing ${age}`;
+
+/** Swaps the word every couple of seconds. */
+function Qualities({ words }: { words: string[] }) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (words.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % words.length), 2400);
+    return () => clearInterval(timer);
+  }, [words]);
+  return (
+    <p className={styles.qualities}>
+      for being so{" "}
+      <span key={index} className={styles.word}>
+        {words[index]}
+      </span>
+    </p>
+  );
+}
+
+/** Position, tilt, colour and drift of each background sprinkle, spread around the edges. */
+const SPRINKLES = [
+  [12, 7, 20, "#f4a6b7", 7], [72, 10, 8, "#a9e6c6", 9], [88, 21, 88, "#a9e6c6", 8], [20, 36, -45, "#c9b3f2", 10],
+  [62, 33, -62, "#f79a94", 8], [94, 48, -28, "#f8dc92", 9], [7, 58, -14, "#f8dc92", 7], [84, 73, 18, "#f4a6b7", 10],
+  [5, 82, 60, "#c9b3f2", 9], [95, 88, 80, "#f38cab", 8],
+] as const;
+
+function FloatingSprinkles() {
+  return (
+    <div className={styles.sprinkles} aria-hidden>
+      {SPRINKLES.map(([left, top, tilt, colour, seconds], i) => (
+        <i
+          key={i}
+          style={{ left: `${left}%`, top: `${top}%`, rotate: `${tilt}deg`, background: colour, animationDuration: `${seconds}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const icon = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinejoin: "round", "aria-hidden": true } as const;
+
+const GiftIcon = () => (
+  <svg {...icon}>
+    <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 7 7 7 5s4-3 5 3c1-6 5-5 5-3s-2 3-5 3z" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg {...icon} width={16} height={16}>
+    <path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5" />
+  </svg>
+);
 
 function Report({ text }: { text: () => string }) {
   const [shown, setShown] = useState("");

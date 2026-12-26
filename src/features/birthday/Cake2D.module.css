@@ -25,3 +25,11 @@
 @media (prefers-reduced-motion: reduce) {
   .flame { animation: none; }
 }
+.age {
+  font-size: 5.5rem;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #ff9db4;
+  stroke: #e9748f;
+  stroke-width: 2;
+}

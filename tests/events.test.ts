@@ -1,30 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { eventInput } from "@/features/events/schema";
+import { EVENT_KINDS, eventInput } from "@/features/events/schema";
 import { availableTemplates, TEMPLATES } from "@/templates/registry";
 
 const friendId = "7f1b6a52-6a8e-4a55-9a0e-0d3a3b1f2c11";
-const birthday = { kind: "birthday", title: "Birthday", friendId, month: 2, day: 29, year: null };
-const party = {
-  kind: "function", title: "Diwali", functionType: "festival", repeatsYearly: false, month: 10, day: 29, year: 2027,
+const person = { friendId };
+const newPerson = { new: { name: "Asha", phone: "+919876543210", instagram: "@asha.r", email: "" } };
+const day = { month: 10, day: 29, year: 2027 };
+const examples = {
+  birthday: { kind: "birthday", person: newPerson, dateOfBirth: { month: 2, day: 29, year: null } },
+  letter: { kind: "letter", person, title: "For you", message: "Hello" },
+  memory: { kind: "memory", recipients: [friendId], title: "Goa", photoIds: [friendId] },
+  special_day: { kind: "special_day", person, title: "First job", date: day, repeatsYearly: true },
+  festival: { kind: "festival", recipients: [friendId], title: "Diwali", date: day },
+  anniversary: { kind: "anniversary", person, partnerName: "Ravi", startedOn: day },
+  other: { kind: "other", recipients: [friendId], title: "Farewell", date: day, repeatsYearly: false },
 };
 const valid = (input: unknown) => eventInput.safeParse(input).success;
 
-describe("event form", () => {
-  it("accepts each kind with its own fields", () => {
-    expect(valid(birthday)).toBe(true);
-    expect(valid(party)).toBe(true);
-    expect(
-      valid({ ...birthday, kind: "anniversary", partnerFriendId: null, partnerName: "Asha", year: 2020 }),
-    ).toBe(true);
+describe("event forms", () => {
+  it("has an example for every category", () => {
+    expect(Object.keys(examples).sort()).toEqual(EVENT_KINDS.map((k) => k.id).sort());
   });
-  it("rejects fields from another kind", () => {
-    expect(valid({ ...birthday, functionType: "festival" })).toBe(false);
-    expect(valid({ ...party, friendId })).toBe(false);
+  it.each(Object.entries(examples))("accepts a %s", (_, input) => {
+    expect(eventInput.safeParse(input).error).toBeUndefined();
   });
-  it("rejects impossible dates and one-time events without a year", () => {
-    expect(valid({ ...birthday, year: 2001 })).toBe(false);
-    expect(valid({ ...birthday, month: 4, day: 31 })).toBe(false);
-    expect(valid({ ...party, year: null })).toBe(false);
+  it("tidies contact details and reminds the day before and on the day", () => {
+    const saved = eventInput.parse(examples.birthday);
+    expect(saved).toMatchObject({ person: { new: { instagram: "asha.r", email: null } }, remindDaysBefore: [1, 0] });
+  });
+  it("needs a way to forward the link", () => {
+    expect(valid({ ...examples.birthday, person: { new: { name: "Asha" } } })).toBe(false);
+    expect(valid({ ...examples.birthday, person: { new: { name: "Asha", instagram: "asha" } } })).toBe(true);
+  });
+  it("rejects fields from another category", () => {
+    expect(valid({ ...examples.festival, person })).toBe(false);
+    expect(valid({ ...examples.birthday, recipients: [friendId] })).toBe(false);
+  });
+  it("rejects impossible or incomplete dates", () => {
+    expect(valid({ ...examples.birthday, dateOfBirth: { month: 2, day: 29, year: 2001 } })).toBe(false);
+    expect(valid({ ...examples.festival, date: { ...day, year: null } })).toBe(false);
+    expect(valid({ ...examples.other, date: { ...day, year: null } })).toBe(false);
+  });
+  it("rejects an empty letter and a memory without photos", () => {
+    expect(valid({ ...examples.letter, message: " " })).toBe(false);
+    expect(valid({ ...examples.memory, photoIds: [] })).toBe(false);
   });
 });
 
