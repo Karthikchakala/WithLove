@@ -7,11 +7,14 @@ export function SongPicker({ value, onChange }: { value: Track | null; onChange:
   const [term, setTerm] = useState("");
   const [found, setFound] = useState<Track[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [playing, setPlaying] = useState<number | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     const query = term.trim();
+    setFailed(false);
+    setSearching(query.length >= 2);
     if (query.length < 2) return setFound(null);
     const abort = new AbortController();
     // Waits for a pause in typing; Apple limits how often we may search.
@@ -20,10 +23,13 @@ export function SongPicker({ value, onChange }: { value: Track | null; onChange:
         const reply = await fetch(`/admin/api/songs?q=${encodeURIComponent(query)}`, { signal: abort.signal });
         if (!reply.ok) throw new Error();
         setFound(await reply.json());
-        setFailed(false);
       } catch {
-        if (!abort.signal.aborted) setFailed(true);
+        if (!abort.signal.aborted) {
+          setFound(null);
+          setFailed(true);
+        }
       }
+      if (!abort.signal.aborted) setSearching(false);
     }, 500);
     return () => {
       clearTimeout(timer);
@@ -63,9 +69,10 @@ export function SongPicker({ value, onChange }: { value: Track | null; onChange:
           <input type="search" aria-label="Search for a song" className="input" placeholder="Search by song or artist" value={term} onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} />
           {failed && <p role="alert" className="mt-2 text-danger">Song search isn't responding. Try again in a minute.</p>}
-          {found?.length === 0 && <p className="mt-2 text-muted">No songs found for "{term.trim()}".</p>}
+          <p role="status" className={searching && !found?.length ? "mt-2 text-muted" : "sr-only"}>{searching && "Searching…"}</p>
+          {!searching && found?.length === 0 && <p className="mt-2 text-muted">No songs found for "{term.trim()}".</p>}
           {found && found.length > 0 && (
-            <ul className="panel mt-2 divide-y divide-line">
+            <ul className={`panel mt-2 divide-y divide-line transition-opacity ${searching ? "opacity-60" : ""}`}>
               {found.map((song) => (
                 <li key={song.id}>
                   {row(song, <button type="button" className="btn-quiet" onClick={() => { audio.current?.pause(); onChange(song); setTerm(""); }}>Use</button>)}

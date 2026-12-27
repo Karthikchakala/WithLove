@@ -2,30 +2,29 @@ import Link from "next/link";
 import { CardList } from "@/components/CardList";
 import { KindIcon, PageTitle, SectionTitle, StatusBadge } from "@/components/ui";
 import { comingUp, countsByKind, prepareNextYear, waitingToSend, type CardSummary } from "@/features/events/data";
+import { listMonth, readMonth } from "@/features/events/calendar";
 import { describeCard } from "@/features/events/describe";
 import { Highlights } from "@/features/events/HighlightStories";
+import { MonthCalendar } from "@/features/events/MonthCalendar";
 import { listHighlights } from "@/features/events/highlights";
 import { FESTIVALS, nextFestivalDate } from "@/features/events/festivals";
 import { EVENT_KINDS } from "@/features/events/schema";
 import { listPeople } from "@/features/people/data";
 import { requireOwner } from "@/lib/auth";
-import { formatDate, fromNow, today } from "@/lib/dates";
+import { daysBetween, formatDate, fromNow, today } from "@/lib/dates";
 import { database } from "@/lib/db";
 
-const NEXT_STEP: Record<CardSummary["status"], string> = {
-  unfinished: "Finish the page",
-  ready: "Send the link",
-  forwarded: "Open the page",
-  opened: "Open the page",
-  expired: "Open the page",
-};
+/** A finished page only needs sending once its day is close. */
+const nextStep = (card: CardSummary, now: string) =>
+  card.status === "unfinished" ? "Finish the page" : card.status === "ready" && daysBetween(now, card.occursOn!) <= 1 ? "Send the link" : "Open the page";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
   await requireOwner();
   const db = await database();
   const now = today();
+  const month = readMonth((await searchParams).month, now);
   await prepareNextYear(db, now);
-  const [upcoming, waiting, counts, people, highlights] = await Promise.all([comingUp(db, now), waitingToSend(db), countsByKind(db), listPeople(db), listHighlights(db, now)]);
+  const [upcoming, waiting, counts, people, highlights, inMonth] = await Promise.all([comingUp(db, now), waitingToSend(db), countsByKind(db), listPeople(db), listHighlights(db, now), listMonth(db, month, now)]);
   const [next, ...later] = upcoming;
   const empty = !next && waiting.length === 0;
 
@@ -40,12 +39,14 @@ export default async function Page() {
             <span className="block text-lg leading-snug font-bold break-words">{next.personName}, {fromNow(next.occursOn!, now).toLowerCase()}</span>
             <span className="flex flex-wrap items-center gap-x-3 text-muted">{describeCard(next)} · {formatDate(next.occursOn!)} <StatusBadge status={next.status} /></span>
           </span>
-          <span className="btn-primary w-full sm:w-auto">{NEXT_STEP[next.status]}</span>
+          <span className="btn-primary w-full sm:w-auto">{nextStep(next, now)}</span>
         </Link>
       )}
       {later.length > 0 && <CardList cards={later} today={now} />}
 
       {empty && <FirstSteps hasPeople={people.length > 0} />}
+
+      <MonthCalendar month={month} items={inMonth} today={now} />
 
       <section className="mt-10">
         <SectionTitle>Highlights</SectionTitle>

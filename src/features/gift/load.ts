@@ -65,12 +65,13 @@ export async function publicPhotoPath(db: Db, token: string, photoId: string, no
 
 /** The owner's preview works at any stage. */
 export async function loadPreview(db: Db, id: string): Promise<GiftCard | null> {
-  const [row] = await db.query<Row>(`${ROW} where c.id = $1`, [id]);
+  const [row] = await db.query<Row>(`${ROW} where c.id = $1 and f.deleted_at is null`, [id]);
   return row ? toCard(row, "/admin/api/photos") : null;
 }
 
-/** Remembers the first time only. Pages that aren't open yet can't be marked. */
-export async function recordOpened(db: Db, token: string, now = new Date()) {
-  if ((await loadPublicCard(db, token, now))?.state !== "open") return;
-  await db.query(`update cards set first_opened_at = now() where token = $1 and first_opened_at is null`, [token]);
+/** Remembers the first time only, and returns that page's id then. Pages that aren't open yet can't be marked. */
+export async function recordOpened(db: Db, token: string, now = new Date()): Promise<string | null> {
+  if ((await loadPublicCard(db, token, now))?.state !== "open") return null;
+  const [first] = await db.query<{ id: string }>(`update cards set first_opened_at = now() where token = $1 and first_opened_at is null returning id`, [token]);
+  return first?.id ?? null;
 }

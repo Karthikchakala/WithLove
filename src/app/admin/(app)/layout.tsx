@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireOwner } from "@/lib/auth";
@@ -8,15 +9,16 @@ import "../admin.css";
 import "../desk.css";
 import { LogoMark, Wordmark } from "@/components/Brand";
 import { ThemeButton } from "@/components/ThemeButton";
-import { DeskLook } from "./DeskLook";
 import { NavLink } from "./NavLink";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = { title: { default: "Dashboard | WithLove", template: "%s | WithLove" } };
 
 export default async function Layout({ children }: { children: ReactNode }) {
   await requireOwner();
   return (
-    <DeskLook>
+    <div className={`contents ${inter.variable}`} data-desk>
       {LOCAL_TEST_MODE && (
         <p className="test-banner bg-[#34203f] px-4 py-2 text-center text-white">Local test mode. Data stays on this computer.</p>
       )}
@@ -46,6 +48,6 @@ export default async function Layout({ children }: { children: ReactNode }) {
           </form>
         )}
       </footer>
-    </DeskLook>
+    </div>
   );
 }

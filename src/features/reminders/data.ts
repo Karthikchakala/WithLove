@@ -81,6 +81,6 @@ export const recentReminders = (db: Db) =>
   db.query<SentReminder>(
     `select r.card_id as "cardId", f.name as "personName", e.title, r.days_before as "daysBefore",
        coalesce(r.sent_at, r.created_at)::text as at, r.sent_at is not null as sent, r.error
-     from reminders r join cards c on c.id = r.card_id join events e on e.id = c.event_id join friends f on f.id = c.friend_id
+     ${FROM} join reminders r on r.card_id = c.id
      order by coalesce(r.sent_at, r.created_at) desc limit 8`,
   );

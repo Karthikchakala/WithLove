@@ -31,7 +31,8 @@ export const summary = (now = new Date()) => `
   c.id, c.event_id as "eventId", c.event_kind as kind, e.title, c.friend_id as "personId", f.name as "personName",
   c.occurs_on::text as "occursOn", ${status(now)} as status,
   case when e.kind in ('birthday', 'anniversary') and c.year > e.year then c.year - e.year end as turning`;
-export const FROM = `from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id`;
+/** Someone deleted is left out here, so no screen can show them by mistake. */
+export const FROM = `from cards c join events e on e.id = c.event_id join friends f on f.id = c.friend_id and f.deleted_at is null`;
 
 /** Next events first. Recent ones stay for three days if the link was never passed on. */
 export const comingUp = (db: Db, today: string, limit = 8) =>
@@ -115,7 +116,8 @@ export const setAllReady = (db: Db, cardId: string, now = new Date()) =>
   });
 
 export async function countsByKind(db: Db): Promise<Partial<Record<EventKind, number>>> {
-  const rows = await db.query<{ kind: EventKind; count: number }>(`select kind, count(*)::int as count from events group by kind`);
+  const rows = await db.query<{ kind: EventKind; count: number }>(`select kind, count(*)::int as count from events e
+     where exists (select 1 from cards c join friends f on f.id = c.friend_id where c.event_id = e.id and f.deleted_at is null) group by kind`);
   return Object.fromEntries(rows.map((r) => [r.kind, r.count]));
 }
 
@@ -145,7 +147,7 @@ export async function getCard(db: Db, id: string, now = new Date()): Promise<Car
        e.partner_name as "partnerName", to_json(e.remind_days_before) as "remindDaysBefore",
        e.locked_until_date as "lockedUntilDate", c.content, c.track, c.template_id as "templateId",
        c.first_opened_at::text as "firstOpenedAt", ${CLOSES_AT} as "closesAt",
-       (select count(distinct friend_id)::int from cards where event_id = e.id) as "sharedWith",
+       (select count(distinct s.friend_id)::int from cards s join friends p on p.id = s.friend_id and p.deleted_at is null where s.event_id = e.id) as "sharedWith",
        coalesce((select json_agg(media_id order by position) from card_media where card_id = c.id), '[]') as "photoIds"
      ${FROM} where c.id = $1`,
     [id],
@@ -185,8 +187,7 @@ function snapshot(templateId: string | null | undefined): string | null {
   if (!templateId) return null;
   const template = TEMPLATES.find((t) => t.id === templateId);
   if (!template) throw new FormProblem("templateId", "Choose a template from the list");
-  const { load: _load, ...saved } = template;
-  return JSON.stringify(saved);
+  return JSON.stringify(template);
 }
 
 async function attachPhotos(db: Db, cardId: string, photoIds: string[]) {
@@ -351,7 +352,7 @@ async function updateMemory(tx: Db, card: CardDetail, edit: CardEdit): Promise<s
   if (edit.personIds) {
     const tagged = [...new Set(edit.personIds)];
     if (tagged.length === 0) throw new FormProblem("personIds", "Choose at least one person");
-    const before = (await tx.query<{ id: string }>(`select friend_id as id from cards where event_id = $1`, [eventId])).map((p) => p.id);
+    const before = (await tx.query<{ id: string }>(`select c.friend_id as id ${FROM} where c.event_id = $1`, [eventId])).map((p) => p.id);
     for (const personId of tagged.filter((p) => !before.includes(p))) {
       await tx.query(`insert into event_recipients (event_id, event_kind, friend_id) values ($1, 'memory', $2)`, [eventId, personId]);
       await insertCard(tx, { eventId, kind: "memory", personId, occursOn: null, year: card.year, content });
@@ -363,7 +364,8 @@ async function updateMemory(tx: Db, card: CardDetail, edit: CardEdit): Promise<s
   }
   const copies = await tx.query<{ id: string }>(`update cards set content = $2 where event_id = $1 returning id`, [eventId, JSON.stringify(content)]);
   for (const copy of copies) await attachPhotos(tx, copy.id, edit.photoIds);
-  return copies.some((c) => c.id === card.id) ? card.id : copies[0]!.id;
+  if (copies.some((c) => c.id === card.id)) return card.id;
+  return (await tx.query<{ id: string }>(`select c.id ${FROM} where c.event_id = $1 limit 1`, [eventId]))[0]!.id;
 }
 
 /** A birthday is its letter, photos and song. It can be saved without them, but not shared. */

@@ -49,7 +49,9 @@ export function EventForm({ kind, people, startWith, festival, templates, servic
   const [errors, setErrors] = useState<FormErrors>({});
   const [uploading, setUploading] = useState(false);
   const [saving, startSaving] = useTransition();
-  useLeaveWarning(!saving && (page !== NEW_PAGE || title !== (festival ?? "")));
+  const current = JSON.stringify([personIds, newPerson, title, date, happenedOn, partnerName, yearly, page]);
+  const [first] = useState(current);
+  useLeaveWarning(!saving && current !== first);
   const hasTitle = kind !== "birthday" && kind !== "anniversary";
   const dateText = kind === "memory" ? null : DATE_TEXT[kind];
 
@@ -126,7 +128,7 @@ function Ideas({ legend, names, chosen, onChoose }: { legend: string; names: rea
       <div className="flex flex-wrap gap-2">
         {names.map((name) => (
           <button key={name} type="button" aria-pressed={name === chosen} onClick={() => onChoose(name)}
-            className="min-h-11 rounded-full border border-line bg-surface px-4 font-semibold hover:border-rose aria-pressed:border-rose aria-pressed:bg-berry aria-pressed:text-white">
+            className="choice min-h-11 rounded-full border border-line bg-surface px-4 font-semibold hover:border-rose aria-pressed:border-rose aria-pressed:bg-berry aria-pressed:text-white">
             {name}
           </button>
         ))}

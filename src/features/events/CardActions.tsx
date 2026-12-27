@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { deleteEventAction, setExpiryAction, setStatusAction } from "@/app/admin/actions";
 import { CopyButton } from "@/components/CopyButton";
 import type { Person } from "@/features/people/data";
+import { ShareButton } from "@/components/ShareButton";
 import { reach } from "@/lib/reach";
 import type { CardStatus } from "./data";
 import { contactLinks } from "./describe";
@@ -63,6 +64,7 @@ export function CardActions({ cardId, status, link, person, lockedUntil, closes 
       {lockedUntil && <p className="text-muted">Shows a countdown until {lockedUntil}.</p>}
       <p className="text-muted">{closes ? `Works until ${closes}.` : "Never expires."}</p>
       <CopyButton text={link} label="Copy link" className="btn-primary w-full" />
+      <ShareButton link={link} className="btn-quiet w-full" />
       <div className="flex gap-2">
         {apps.map((app) => <a key={app.name} href={app.href} target="_blank" rel="noreferrer" className="btn-quiet min-w-0 flex-1 px-2">{app.name}</a>)}
       </div>
@@ -93,7 +95,7 @@ export function DeleteEventButton({ cardId, sharedWith, memory = false }: { card
           const reply = await reach(() => deleteEventAction(cardId));
           if ("failed" in reply) setError(reply.failed);
         })}>{busy ? "Deleting…" : `Delete ${what}`}</button>
-        <button className="btn-quiet" onClick={() => setAsking(false)}>Keep it</button>
+        <button className="btn-quiet" autoFocus onClick={() => setAsking(false)}>Keep it</button>
       </div>
       {error && <p role="alert" className="text-danger">{error}</p>}
     </div>

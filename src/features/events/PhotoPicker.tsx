@@ -81,10 +81,26 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
     await Promise.all([work(), work()]);
   };
 
+  /** Counts nested elements, as each one the photos pass over reports entering and leaving. */
+  const [over, setOver] = useState(0);
+  const full = value.length + uploads.length >= LIMIT;
+  const carriesFiles = (e: React.DragEvent) => !full && e.dataTransfer.types.includes("Files");
+
   const tile = "relative aspect-square overflow-hidden rounded-xl border border-line bg-surface";
   return (
     <>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <ul
+        className="grid grid-cols-3 gap-2 sm:grid-cols-5"
+        onDragEnter={(e) => { if (carriesFiles(e)) setOver((n) => n + 1); }}
+        onDragLeave={(e) => { if (carriesFiles(e)) setOver((n) => Math.max(0, n - 1)); }}
+        onDragOver={(e) => { if (carriesFiles(e)) e.preventDefault(); }}
+        onDrop={(e) => {
+          if (!carriesFiles(e)) return;
+          e.preventDefault();
+          setOver(0);
+          void add([...e.dataTransfer.files].filter((file) => file.type.startsWith("image/")));
+        }}
+      >
         {value.map((id, i) => (
           <li key={id} className={`${tile} reveal`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -110,10 +126,10 @@ export function PhotoPicker({ value, onChange, onBusy, keepOriginals }: { value:
             </div>
           </li>
         ))}
-        {value.length + uploads.length < LIMIT && (
+        {!full && (
           <li>
-            <button type="button" className="grid aspect-square w-full place-content-center rounded-xl border-2 border-dashed border-line font-semibold text-rose hover:border-rose" onClick={() => input.current?.click()}>
-              Add photos
+            <button type="button" className={`grid aspect-square w-full place-content-center rounded-xl border-2 border-dashed font-semibold text-rose hover:border-rose ${over > 0 ? "border-rose bg-rose/10" : "border-line"}`} onClick={() => input.current?.click()}>
+              {over > 0 ? "Drop here" : "Add photos"}
             </button>
           </li>
         )}

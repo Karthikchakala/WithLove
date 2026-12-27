@@ -5,6 +5,7 @@ import { FESTIVALS, findFestival, nextFestivalDate } from "@/features/events/fes
 import { EVENT_KINDS, eventInput } from "@/features/events/schema";
 import { errorsFrom } from "@/lib/forms";
 import { availableTemplates, TEMPLATES } from "@/templates/registry";
+import { SCENES } from "@/templates/scenes";
 
 const id = "7f1b6a52-6a8e-4a55-9a0e-0d3a3b1f2c11";
 const asha = { name: "Asha", phone: "98765 43210", instagram: "@asha.r", email: "" };
@@ -59,10 +60,9 @@ describe("event forms", () => {
 describe("templates", () => {
   it("have unique ids, and every finished one can be shown", async () => {
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
-    expect(TEMPLATES.filter((t) => !t.load)).toEqual([]);
-    const finished = TEMPLATES.filter((t) => t.load);
-    const scenes = await Promise.all(finished.map((t) => t.load!()));
-    finished.forEach((t, i) => {
+    expect(Object.keys(SCENES)).toEqual(TEMPLATES.map((t) => t.id));
+    const scenes = await Promise.all(Object.values(SCENES).map((load) => load()));
+    TEMPLATES.forEach((t, i) => {
       expect(t.sky, t.id).toBeDefined();
       expect(t.doors, t.id).toBeDefined();
       expect(typeof scenes[i]!.default, t.id).toBe("function");
@@ -95,7 +95,7 @@ describe("festivals", () => {
     expect(next("New Year", "2027-01-01")).toBe("2027-01-01");
     expect(next("Diwali", "2026-12-26")).toBe("2027-10-29");
     expect(next("Diwali", "2027-10-30")).toBeNull();
-    expect(next("Holi", "2026-12-26")).toBeNull();
+    expect(next("Holi", "2026-12-26")).toBe("2027-03-22");
   });
 });
 

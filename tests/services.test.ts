@@ -5,8 +5,12 @@ import { draftBody, inRightLetters, readDrafts } from "@/features/drafts/gemini"
 import { cleanUpPhotos } from "@/features/events/cleanUp";
 import * as events from "@/features/events/data";
 import { eventInput } from "@/features/events/schema";
-import { addNote, addPerson, deletePerson, listPeople, setPaused, updatePerson } from "@/features/people/data";
+import { addNote, addPerson, clearDeleted, deletePerson, getPerson, listDeleted, listNotes, listPeople, removeForGood, restorePerson, setPaused, updateNote, updatePerson } from "@/features/people/data";
 import { personInput } from "@/features/people/schema";
+import { matchesPerson } from "@/features/people/search";
+import { loadPreview, loadPublicCard, recordOpened } from "@/features/gift/load";
+import { openedEmail } from "@/features/reminders/email";
+import { makeBackup, restoreBackup } from "@/features/setup/backup";
 import { recentReminders, runReminders, slotAt } from "@/features/reminders/data";
 import { checkSetup } from "@/features/setup/checks";
 import type { Db } from "@/lib/db";
@@ -216,14 +220,21 @@ describe("tidying up", () => {
     const keys = (await listPeople(db)).map((p) => p.key);
     expect(new Set(keys).size).toBe(2);
     await deletePerson(db, other);
+    await expect(add({})).rejects.toEqual(expect.objectContaining({ field: "phone", message: expect.stringMatching(/deleted\) .*Restore them/) }));
+    await removeForGood(db, other);
     await add({});
     expect(keys).not.toContain((await listPeople(db)).find((p) => p.name === "Someone")!.key);
   });
   it("deletes a person for good, paused or not", async () => {
     const [active, paused, kept] = [await person("Active"), await person("Paused"), await person("Kept")];
     await setPaused(db, paused, true);
-    await deletePerson(db, active);
-    await deletePerson(db, paused);
+    await removeForGood(db, kept);
+    expect(await getPerson(db, kept)).not.toBeNull();
+    for (const id of [active, paused]) {
+      await deletePerson(db, id);
+      await removeForGood(db, id);
+    }
+    expect(await listDeleted(db)).toHaveLength(0);
     expect((await listPeople(db)).map((p) => p.id)).toEqual([kept]);
     expect(await listPeople(db, true)).toHaveLength(0);
   });
@@ -234,8 +245,126 @@ describe("tidying up", () => {
     await festival("Only Asha", [asha]);
     await festival("Both", [asha, ravi]);
     await deletePerson(db, asha);
+    await removeForGood(db, asha);
     expect(await db.query("select title from events")).toEqual([{ title: "Both" }]);
     expect(await events.cardsForPerson(db, ravi)).toHaveLength(1);
+  });
+});
+
+describe("undo for delete", () => {
+  it("hides someone everywhere, then brings back everything as it was", async () => {
+    const [asha, ravi] = [await person("Asha"), await person("Ravi")];
+    await addNote(db, asha, { kind: "joke", body: "Goats", aiAllowed: true });
+    const card = await birthday(asha, await complete());
+    await events.setStatus(db, card, "ready", at("2027-03-14", "09:00"));
+    const { token } = (await events.getCard(db, card))!;
+    const { photoIds } = await complete();
+    const [memory] = await events.createEvent(db, eventInput.parse({ kind: "memory", title: "Goa", personIds: [asha, ravi], photoIds }), "2027-01-01");
+    const open = () => loadPublicCard(db, token, at("2027-03-14", "10:00"));
+    expect((await open())?.state).toBe("open");
+
+    await deletePerson(db, asha);
+    expect(await open()).toBeNull();
+    expect(await loadPreview(db, card)).toBeNull();
+    expect(await getPerson(db, asha)).toBeNull();
+    expect(await events.getCard(db, card)).toBeNull();
+    expect([...await listPeople(db), ...await listPeople(db, true)].map((p) => p.id)).toEqual([ravi]);
+    expect(await events.comingUp(db, "2027-01-01")).toHaveLength(0);
+    expect((await events.countsByKind(db)).birthday).toBeUndefined();
+    expect((await listDeleted(db)).map((p) => p.name)).toEqual(["Asha"]);
+    await setPaused(db, asha, false);
+    expect(await open()).toBeNull();
+
+    // Editing the shared memory meanwhile must not untag them, and must reach their copy too.
+    const [shown] = await events.listMemories(db);
+    expect(shown).toMatchObject({ people: "Ravi", title: "Goa" });
+    const seen = (await events.getCard(db, shown!.id))!;
+    expect(seen.sharedWith).toBe(1);
+    const { cardEdit } = await import("@/features/events/schema");
+    expect(await events.updateCard(db, seen.id, cardEdit.parse({ title: "Goa trip", message: null, date: null, track: null, photoIds, personIds: [ravi] }), "2027-01-01")).toBe(seen.id);
+
+    await restorePerson(db, asha);
+    expect((await open())?.state).toBe("open");
+    expect(await listNotes(db, asha)).toMatchObject([{ body: "Goats" }]);
+    expect((await events.listMemories(db))[0]).toMatchObject({ people: "Asha, Ravi", title: "Goa trip" });
+    expect(memory).toBeDefined();
+    expect(await listDeleted(db)).toHaveLength(0);
+  });
+  it("remembers who was paused", async () => {
+    const asha = await person("Asha");
+    await setPaused(db, asha, true);
+    await deletePerson(db, asha);
+    await restorePerson(db, asha);
+    expect((await getPerson(db, asha))?.paused).toBe(true);
+  });
+  it("ends after 30 days", async () => {
+    const [old, recent, kept] = [await person("Old"), await person("Recent"), await person("Kept")];
+    await deletePerson(db, old);
+    await deletePerson(db, recent);
+    await db.query("update friends set deleted_at = now() - interval '31 days' where id = $1", [old]);
+    expect(await clearDeleted(db)).toBe(1);
+    expect((await db.query<{ id: string }>("select id from friends")).map((f) => f.id).sort()).toEqual([recent, kept].sort());
+  });
+});
+
+describe("notes and search", () => {
+  it("corrects a note without touching anyone else's", async () => {
+    const [asha, ravi] = [await person("Asha"), await person("Ravi")];
+    await addNote(db, asha, { kind: "memory", body: "Goa 2023", aiAllowed: false });
+    const [note] = await listNotes(db, asha);
+    await updateNote(db, ravi, note!.id, { kind: "joke", body: "Wrong person" });
+    expect(await listNotes(db, asha)).toEqual([note]);
+    await updateNote(db, asha, note!.id, { kind: "joke", body: "Goa 2024" });
+    expect(await listNotes(db, asha)).toEqual([{ ...note, kind: "joke", body: "Goa 2024" }]);
+  });
+  it("finds people however they're typed", () => {
+    const asha = { name: "Asha Rao", key: "WL-004", nickname: "Ash", phone: "+919876543210", instagram: "asha.r", email: null };
+    for (const typed of ["", "rao", " ASHA ", "wl-004", "@asha.r", "98765 43210", "+91 98765"]) expect(matchesPerson(asha, typed), typed).toBe(true);
+    for (const typed of ["ravi", "12345", "+"]) expect(matchesPerson(asha, typed), typed).toBe(false);
+  });
+});
+
+describe("opened emails", () => {
+  it("come once, for the first real opening only", async () => {
+    const card = await birthday(await person("<b>Asha</b>"), await complete());
+    await events.setStatus(db, card, "ready", at("2027-03-14", "00:01"));
+    const { token } = (await events.getCard(db, card))!;
+    expect(await recordOpened(db, token, at("2027-03-13", "20:00"))).toBeNull();
+    expect(await recordOpened(db, token, at("2027-03-14", "09:00"))).toBe(card);
+    expect(await recordOpened(db, token, at("2027-03-14", "09:05"))).toBeNull();
+    const mail = openedEmail((await events.getCard(db, card))!, SITE, at("2027-03-14", "09:00"));
+    expect(mail.subject).toBe("<b>Asha</b> opened their page");
+    expect(mail.html).not.toContain("<b>");
+    expect(mail.text).toContain("14 Mar 2027, 09:00");
+    expect(mail.text).toContain(`${SITE}/admin/cards/${card}`);
+    expect(mail.html + mail.text).not.toContain(token);
+  });
+});
+
+describe("backups", () => {
+  it("hold every table, and go back exactly, but only into an empty database", async () => {
+    const asha = await person("Asha", { nickname: "Ash" });
+    await addNote(db, asha, { kind: "avoid", body: "Exams", aiAllowed: true });
+    const card = await birthday(asha, await complete());
+    await events.setStatus(db, card, "ready");
+    await events.setExpiry(db, card, "never");
+    await events.createEvent(db, eventInput.parse({ kind: "festival", title: "Diwali", message: "Hi", personIds: [asha], date: { day: 29, month: 10, year: 2027 } }), "2027-01-01");
+    await db.query("insert into reminders (card_id, days_before) values ($1, 1)", [card]);
+    await db.query("insert into ai_drafts (card_id, tone, prompt_version, output) values ($1, 'warm', '1', 'Hi')", [card]);
+    const file = JSON.parse(JSON.stringify(await makeBackup(db)));
+
+    const saved = (await db.query<{ name: string }>("select tablename as name from pg_tables where schemaname = 'public'")).map((t) => t.name);
+    expect(Object.keys(file.tables).sort()).toEqual(saved.sort());
+    for (const name of saved) expect(file.tables[name].length, name).toBeGreaterThan(0);
+
+    const empty = wrapPglite(await prepare(new PGlite(), await readSchema()));
+    await restoreBackup(empty, file);
+    expect((await makeBackup(empty)).tables).toEqual(file.tables);
+    const highest = Math.max(...file.tables.friends.map((f: { person_no: number }) => f.person_no));
+    const ravi = await addPerson(empty, personInput.parse({ name: "Ravi", phone: "9222222222" }));
+    expect(Number((await getPerson(empty, ravi))!.key.slice(3))).toBe(highest + 1);
+    await expect(restoreBackup(empty, file)).rejects.toThrow(/already has things/);
+    await expect(restoreBackup(db, {} as never)).rejects.toThrow(/isn't a WithLove backup/);
   });
 });
 

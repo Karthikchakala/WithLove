@@ -31,6 +31,7 @@ export default async function Page({ params, searchParams }: Props) {
   const [people, saved, memories] = await Promise.all([listPeople(db), isMemory ? [] : cardsOfKind(db, kind), isMemory ? listMemories(db) : []]);
   const { person, festival } = await searchParams;
   const withBirthday = new Set(kind === "birthday" ? saved.map((c) => c.personId) : []);
+  const available = people.filter((p) => !withBirthday.has(p.id));
   const info = kindInfo(kind);
 
   return (
@@ -43,8 +44,8 @@ export default async function Page({ params, searchParams }: Props) {
         <EventForm
           key={`${kind} ${festival ?? ""}`}
           kind={kind}
-          people={people.filter((p) => !withBirthday.has(p.id)).map(({ id, name, key }) => ({ id, name, key }))}
-          startWith={people.some((p) => p.id === person) ? person : undefined}
+          people={available.map(({ id, name, key }) => ({ id, name, key }))}
+          startWith={available.some((p) => p.id === person) ? person : undefined}
           festival={kind === "festival" ? FESTIVALS.find((f) => f.id === festival)?.name : undefined}
           templates={availableTemplates(kind)}
           services={{ ai: aiIsSetUp(), drive: driveIsSetUp() }}

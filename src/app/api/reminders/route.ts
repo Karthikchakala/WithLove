@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { cleanUpPhotos } from "@/features/events/cleanUp";
+import { clearDeleted } from "@/features/people/data";
 import { runReminders } from "@/features/reminders/data";
 import { setting } from "@/lib/config";
 import { database } from "@/lib/db";
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
   const run = await runReminders(db, await siteUrl(), emailOwner);
   if (run.error) console.error("Reminder email failed:", run.error);
   // Tidying up must never stop a reminder, so it goes last and may fail by itself.
+  await clearDeleted(db).catch((error) => console.error("Clearing deleted people failed:", error));
   const removed = await cleanUpPhotos(db).catch((error) => (console.error("Photo clean-up failed:", error), 0));
   return Response.json({ due: run.due, sent: run.sent, removedPhotos: removed }, { status: run.error ? 500 : 200 });
 }

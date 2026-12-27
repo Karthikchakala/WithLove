@@ -8,7 +8,7 @@ import { cardEdit, eventInput } from "@/features/events/schema";
 import { chooseDraft, draftInput, draftRequest, saveDrafts } from "@/features/drafts/data";
 import { aiIsSetUp, writeDrafts } from "@/features/drafts/gemini";
 import type { Draft } from "@/features/drafts/options";
-import { addNote, addPerson, deleteNote, deletePerson, setPaused, shareNote, updatePerson } from "@/features/people/data";
+import { addNote, addPerson, deleteNote, deletePerson, removeForGood, restorePerson, setPaused, shareNote, updateNote, updatePerson } from "@/features/people/data";
 import { noteInput, personInput } from "@/features/people/schema";
 import { nextCard, runReminders, type ReminderRun } from "@/features/reminders/data";
 import { reminderEmail } from "@/features/reminders/email";
@@ -112,6 +112,14 @@ export async function addNoteAction(personId: string, input: unknown): Promise<F
   return null;
 }
 
+export async function updateNoteAction(personId: string, noteId: string, input: unknown): Promise<FormErrors | null> {
+  await requireOwner();
+  const saved = await attempt(async () => updateNote(await database(), id.parse(personId), id.parse(noteId), noteInput.omit({ aiAllowed: true }).parse(input)));
+  if ("errors" in saved) return saved.errors;
+  refreshAll();
+  return null;
+}
+
 export async function deleteNoteAction(personId: string, noteId: string): Promise<void> {
   await requireOwner();
   await deleteNote(await database(), id.parse(personId), id.parse(noteId));
@@ -135,6 +143,18 @@ export async function deletePersonAction(personId: string): Promise<void> {
   await deletePerson(await database(), id.parse(personId));
   refreshAll();
   redirect("/admin/people");
+}
+
+export async function restorePersonAction(personId: string): Promise<void> {
+  await requireOwner();
+  await restorePerson(await database(), id.parse(personId));
+  refreshAll();
+}
+
+export async function removeForGoodAction(personId: string): Promise<void> {
+  await requireOwner();
+  await removeForGood(await database(), id.parse(personId));
+  refreshAll();
 }
 
 export async function writeDraftsAction(input: unknown): Promise<{ drafts: Draft[] } | { error: string }> {

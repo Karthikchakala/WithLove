@@ -34,11 +34,11 @@ Try them at `/test/scene?title=Diwali&photos=5` (also `kind`, `partner`, `templa
 ### 3D scenes
 
 A birthday opens step by step (`src/features/birthday/steps/`): letter, photo booth, song, the 3D cake to blow out, and a last wish. Its letter, photos and song must be saved before the link can be shared. Other categories can open in a 3D scene (`src/templates/`).
-The dashboard offers only entries in `registry.ts` that have a `load`, for the categories listed in their `kinds`.
+The dashboard offers the entries in `registry.ts` for the categories listed in their `kinds`. Their 3D code is listed separately in `scenes.ts`, which only client components may import: when the server could reach it, every friend's page downloaded the whole 3D engine, even the countdown.
 Without a template, or on devices without 3D, the message and photos follow the cake directly.
 Scenes that write something use the friend's name, or the year for New Year.
 Each also needs a 320×400 picture at `public/scenes/<id>.webp` for the dashboard.
-To add one: build the scene from `kit.tsx`, `festive.tsx` and `features/stage/`, then give its registry entry a `load`, a `sky` and `doors`.
+To add one: build the scene from `kit.tsx`, `festive.tsx` and `features/stage/`, add it to `scenes.ts`, then give its registry entry a `sky` and `doors`.
 Aim for at most 50 draws and 100k triangles. Try it at `/test/blow?template=<id>&quality=low|medium|high|2d`.
 
 ### Writing help
@@ -74,6 +74,10 @@ Drive copies are never touched.
 - **Memories are only stored.** They have no link, date or reminder, and `loadPublicCard` never returns one. The owner looks back at them through the preview. Their photos do join the photo booth on the birthday pages of everyone tagged (`PAGE_PHOTOS` in `events/data.ts`); their words never do.
 - **Everyone is saved once.** `0003_unique_people.sql` gives each person a permanent number (WL-001) and refuses a second person with the same name, phone, Instagram ID or email.
 - **Pausing a person** (`friends.archived_at`) stops their reminders, new events and links until they are resumed.
+- **Deleting a person** (`friends.deleted_at`) hides them everywhere and closes their links. `FROM` in `src/features/events/data.ts` leaves them out, so new queries should use it. The reminders job removes them for good after 30 days.
+- **The first time a page is opened**, the owner gets an email (`src/app/c/actions.ts`). It's sent once and not retried; the dashboard shows Opened either way.
+- **A backup** (`src/features/setup/backup.ts`) is every table as one file. A new table must be added to its list.
+- **The home page's calendar** (`events/calendar.ts`) reads one month at a time from `?month=2027-03`. Yearly events show in every later year. Festivals that follow the moon only show for the years listed in `festivals.ts`, so add each new year's dates there.
 - **Festivals start on the home page**, not on a person's profile. (`friends.tier` is no longer used.)
 - **Birth years stay on the server**; the page receives only the age.
 - **Photos** are compressed in the browser and served from a private Supabase bucket. Google Drive keeps originals.
@@ -88,6 +92,6 @@ Google Drive (original photos), Gemini (message drafts), iTunes Search (songs).
 
 Pages follow the device until the owner or a friend presses the sun or moon button; the choice is kept in that browser.
 `src/lib/theme.ts` sets `data-theme` on `<html>`, and both palettes are in `src/app/globals.css` and `src/app/admin/admin.css`.
-Home, People and Setup have a quieter look of their own in `src/app/admin/desk.css`, switched on by `DeskLook` for those addresses only.
+The dashboard has a quieter look of its own in `src/app/admin/desk.css`. Sign-in, previews and friends' pages keep the pink one.
 Use `--surface`, `--ink` and `--rose` (or `bg-surface`, `text-ink`, `text-rose`) rather than fixed colours. `--berry` is only for
 filled buttons. 3D scenes keep their own colours in both modes.

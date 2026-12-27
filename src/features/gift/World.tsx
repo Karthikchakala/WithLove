@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Party } from "@/components/Party";
+import { orGiveUp } from "@/features/stage/orGiveUp";
 import type { QualitySettings } from "@/features/stage/quality";
 import type { Template } from "@/templates/registry";
 import type { Gift } from "./content";
@@ -12,7 +13,7 @@ import { SongPlayer } from "./SongPlayer";
 import type { useSong } from "./useSong";
 import styles from "./world.module.css";
 
-const Gift3D = dynamic(() => import("@/templates/Gift3D"), { ssr: false });
+const Gift3D = dynamic(() => orGiveUp(import("@/templates/Gift3D")), { ssr: false });
 
 type Props = {
   template: Template;

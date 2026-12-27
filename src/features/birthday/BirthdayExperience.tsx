@@ -4,14 +4,16 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { useSong } from "@/features/gift/useSong";
+import { orGiveUp } from "@/features/stage/orGiveUp";
 import { chooseTier, QUALITY, readDevice, type QualityTier } from "@/features/stage/quality";
 import { Cake2D } from "./Cake2D";
 import type { BirthdayCard } from "./card";
 import styles from "./experience.module.css";
 import { Journey } from "./steps/Journey";
+import { stepBack, stepForward } from "./stepHistory";
 import { Icon, ICONS } from "./steps/parts";
 
-const Cake3D = dynamic(() => import("./Cake3D"), { ssr: false });
+const Cake3D = dynamic(() => orGiveUp(import("./Cake3D")), { ssr: false });
 const ALL_LIT: readonly boolean[] = Array(5).fill(true);
 
 type Props = {
@@ -35,11 +37,13 @@ export function BirthdayExperience({ card, testing = false, onBegin }: Props) {
 
   const begin = () => {
     setOpen(true);
+    stepForward(1);
     song.unlock();
     // Their gift matters more than our tracking, so a failure here is ignored.
     void onBegin?.().catch(() => {});
   };
   const restart = () => {
+    stepBack(0);
     song.reset();
     setOpen(false);
   };

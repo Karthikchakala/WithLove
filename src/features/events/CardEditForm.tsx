@@ -86,7 +86,7 @@ export function CardEditForm({ card, templates, services, tags, memoryPhotos }: 
       <FormMessage errors={errors} />
       <div className={`flex items-center gap-4 ${changed ? "save-bar" : ""}`}>
         <button className="btn-primary" disabled={saving || uploading}>{uploading ? "Waiting for photos…" : saving ? "Saving…" : "Save changes"}</button>
-        <span role="status" className={changed ? "text-muted" : "font-semibold text-good"}>{changed ? "Not saved yet" : stored.justNow && "Saved"}</span>
+        <span role="status" className={changed ? "text-muted" : "font-semibold text-good"}>{changed ? "Not saved yet. The preview and link still show the last version." : stored.justNow && "Saved"}</span>
       </div>
     </form>
   );

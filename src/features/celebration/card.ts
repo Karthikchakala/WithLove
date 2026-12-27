@@ -28,7 +28,7 @@ export type SceneRow = GiftRow & {
 
 /** The owner's choice if it can be shown, otherwise the scene that suits the occasion. */
 export function sceneFor(kind: EventKind, title: string, chosen: string | null | undefined): string {
-  if (chosen && TEMPLATES.some((t) => t.id === chosen && t.load)) return chosen;
+  if (chosen && TEMPLATES.some((t) => t.id === chosen)) return chosen;
   if (kind === "anniversary") return "golden-rings";
   return (kind === "festival" && findFestival(title)?.templateId) || "gift-box";
 }

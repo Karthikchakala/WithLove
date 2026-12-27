@@ -23,14 +23,24 @@ export function useSong(track: Track | null) {
     const update = () => setPlaying(wanted.current && !player.paused);
     const fail = () => setBroken(true);
     // Music from a page nobody is looking at is just confusing.
-    const hide = () => document.hidden && player.pause();
+    let resume = false;
+    const look = () => {
+      if (document.hidden) {
+        resume = wanted.current && !player.paused;
+        player.pause();
+      } else if (resume) {
+        resume = false;
+        // If the browser refuses, the Play button is there.
+        player.play().catch(() => {});
+      }
+    };
     player.addEventListener("play", update);
     player.addEventListener("pause", update);
     player.addEventListener("error", fail);
-    document.addEventListener("visibilitychange", hide);
+    document.addEventListener("visibilitychange", look);
     audio.current = player;
     return () => {
-      document.removeEventListener("visibilitychange", hide);
+      document.removeEventListener("visibilitychange", look);
       player.removeEventListener("error", fail);
       player.pause();
       player.removeAttribute("src");

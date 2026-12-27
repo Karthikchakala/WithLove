@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { GiftBox } from "@/components/GiftBox";
+import { clockError } from "./clock";
 import styles from "./countdown.module.css";
 
 /** Shown when a link is opened before its date. */
-export function Countdown({ name, opensAt }: { name: string; opensAt: number }) {
+export function Countdown({ name, opensAt, serverNow }: { name: string; opensAt: number; serverNow: number }) {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
+    const fast = clockError(serverNow);
     const tick = () => {
-      const remaining = Math.max(0, opensAt - Date.now());
+      const remaining = Math.max(0, opensAt - (Date.now() - fast));
       setLeft(remaining);
       if (remaining === 0) {
         clearInterval(timer);
@@ -21,7 +23,7 @@ export function Countdown({ name, opensAt }: { name: string; opensAt: number }) 
     const timer = setInterval(tick, 1000);
     tick();
     return () => clearInterval(timer);
-  }, [opensAt]);
+  }, [opensAt, serverNow]);
 
   const date = new Date(opensAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
   const seconds = Math.floor((left ?? 0) / 1000);

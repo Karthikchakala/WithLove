@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { listMonth, monthDays, moveMonth, readMonth } from "@/features/events/calendar";
 import { ago, listHighlights } from "@/features/events/highlights";
 import { loadPreview, loadPublicCard, publicPhotoPath, recordOpened } from "@/features/gift/load";
 import * as events from "@/features/events/data";
@@ -404,6 +405,41 @@ describe("home screen", () => {
     const [id] = await create({ kind: "birthday", personIds: [p], date: { month: 8, day: 8, year: null } });
     await events.deleteEvent(db, (await events.getCard(db, id!))!.eventId);
     expect(await events.cardsForPerson(db, p)).toEqual([]);
+  });
+});
+
+describe("the month calendar", () => {
+  const month = async (m: string) => (await listMonth(db, m, TODAY)).filter((i) => /Cal|New Year|Diwali/.test(i.title + i.detail));
+  it("shows birthdays, festivals and events, each on its day", async () => {
+    const [a, b, off] = [await person("Cal A"), await person("Cal B"), await person("Cal off")];
+    await create({ kind: "birthday", personIds: [a], date: { month: 1, day: 9, year: 2000 } });
+    await create({ kind: "birthday", personIds: [off], date: { month: 1, day: 10, year: 2000 } });
+    await setPaused(db, off, true);
+    await create({ kind: "other", personIds: [b], title: "Cal farewell", repeatsYearly: false, date: { month: 1, day: 5, year: 2027 } });
+    await create({ kind: "memory", personIds: [a], title: "Cal trip", photoIds: [somePhoto], happenedOn: { month: 1, day: 6, year: 2026 } });
+    const [diwali] = await create({ kind: "festival", personIds: [b, a], title: "Diwali", date: { month: 10, day: 29, year: 2027 } });
+
+    // New Year is left to 2030 below, as another test saves a wish for this one.
+    expect((await month("2027-01")).filter((i) => i.title !== "New Year").map((i) => [i.date, i.title, i.detail])).toEqual([
+      ["2027-01-05", "Cal farewell", "Cal B"], ["2027-01-09", "Cal A", "Birthday, turns 27"],
+    ]);
+    // A later year has no page yet, so it leads to the person. The one-off event is gone.
+    expect((await month("2030-01")).map((i) => [i.title, i.detail, i.href])).toEqual([
+      ["New Year", "", "/admin/events/festival?festival=new-year"], ["Cal A", "Birthday, turns 30", `/admin/people/${a}`],
+    ]);
+    expect((await month("1999-01")).map((i) => [i.title, i.href])).toEqual([["New Year", null]]);
+    // One row for a festival, however many wishes, and not the built-in one as well.
+    const october = await month("2027-10");
+    expect(october).toHaveLength(1);
+    expect(october[0]).toMatchObject({ title: "Diwali", detail: "Cal A, Cal B" });
+    expect((await events.wishLinks(db, diwali!)).map((w) => `/admin/cards/${w.id}`)).toContain(october[0]!.href);
+  });
+  it("lays out any month, and ignores nonsense in the address", () => {
+    expect(monthDays("2027-01")).toMatchObject({ blanks: 5, dates: { length: 31 } });
+    expect(monthDays("2028-02").dates.at(-1)).toBe("2028-02-29");
+    expect([moveMonth("2026-12", 1), moveMonth("2027-01", -1)]).toEqual(["2027-01", "2026-12"]);
+    expect(readMonth("2027-03", TODAY)).toBe("2027-03");
+    for (const bad of [undefined, "", "2027-13", "'; drop", ["2027-01"]]) expect(readMonth(bad, TODAY)).toBe("2026-12");
   });
 });
 

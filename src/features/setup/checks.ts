@@ -37,8 +37,9 @@ const SERVICES: readonly Service[] = [
       client.on("error", () => {});
       try {
         await client.connect();
-        const { rows } = await client.query("select to_regclass('public.friends') is not null as ready, exists (select 1 from information_schema.columns where table_name = 'friends' and column_name = 'person_no') as numbered");
+        const { rows } = await client.query("select to_regclass('public.friends') is not null as ready, exists (select 1 from information_schema.columns where table_name = 'friends' and column_name = 'person_no') as numbered, exists (select 1 from information_schema.columns where table_name = 'friends' and column_name = 'deleted_at') as undo");
         if (rows[0].ready && !rows[0].numbered) fail("Connected, but one update is missing. Run supabase/migrations/0003_unique_people.sql in Supabase's SQL editor.");
+        if (rows[0].ready && !rows[0].undo) fail("Connected, but one update is missing. Run supabase/migrations/0004_undo_delete.sql in Supabase's SQL editor.");
         return rows[0].ready ? "Connected, and the tables are there." : fail("Connected, but the tables are missing. Run supabase/migrations/0001_init.sql in Supabase's SQL editor.");
       } catch (error) {
         if (error instanceof Problem) throw error;

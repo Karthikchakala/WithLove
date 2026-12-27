@@ -55,6 +55,8 @@ export function Gallery({ id, title = "Your photos", photos }: { id: string; tit
             <div
               ref={strip}
               className={styles.strip}
+              // Tapping beside a photo closes it, as people expect from their phone's own gallery.
+              onClick={(e) => e.target instanceof HTMLImageElement || dialog.current?.close()}
               onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
             >
               {photos.map((photo, i) => (

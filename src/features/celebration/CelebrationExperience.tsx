@@ -5,6 +5,7 @@ import { useSong } from "@/features/gift/useSong";
 import { World } from "@/features/gift/World";
 import { useQuality } from "@/features/stage/useQuality";
 import { TEMPLATES } from "@/templates/registry";
+import { SCENES } from "@/templates/scenes";
 import type { SceneCard } from "./card";
 import styles from "./celebration.module.css";
 
@@ -21,7 +22,7 @@ export function CelebrationExperience({ card, onBegin }: { card: SceneCard; onBe
 
   // Fetched while they read the invitation, so the scene is ready behind the doors.
   useEffect(() => {
-    if (has3D) void Promise.all([import("@/templates/Gift3D"), template.load!()]).catch(() => {});
+    if (has3D) void Promise.all([import("@/templates/Gift3D"), SCENES[template.id]?.()]).catch(() => {});
   }, [has3D, template]);
   useEffect(() => {
     if (phase !== "opening") return;

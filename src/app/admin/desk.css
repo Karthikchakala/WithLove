@@ -1,8 +1,8 @@
 /*
- * "Quiet desk": the look of Home, People and Setup. Nothing here applies unless DeskLook marks the page.
+ * "Quiet desk": the look of the whole dashboard. The sign-in page, previews and friends' pages don't use it.
  * These rules are outside Tailwind's layers, so they win over its classes.
  */
-:root:has([data-desk="true"]) {
+:root:has([data-desk]) {
   --color-paper: #fff;
   --color-surface: #f7f7f5;
   --color-ink: #1f2328;
@@ -18,7 +18,7 @@
   --muted: var(--color-muted);
   --rose: var(--color-rose);
 }
-:root[data-theme="dark"]:has([data-desk="true"]) {
+:root[data-theme="dark"]:has([data-desk]) {
   --color-paper: #191a1c;
   --color-surface: #222326;
   --color-ink: #ecedee;
@@ -33,7 +33,7 @@
   --color-good: #8cc7a5;
 }
 
-[data-desk="true"] {
+[data-desk] {
   --font-title: var(--font-inter), system-ui, sans-serif;
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 0.9375rem;
@@ -68,9 +68,16 @@
   & .status-badge { padding: 0; background: none; font-size: 0.8125rem; font-weight: 500; }
   :root[data-theme="dark"] & .status-badge { filter: saturate(0.55); }
 
+  & :is(.input, .choice) { border-radius: 6px; background: var(--color-paper); }
+  & .panel label:hover:not(:has(:checked)) { background: var(--color-surface); }
+  & .choice { font-weight: 500; }
+  & .choice[aria-pressed="true"] { background: var(--color-berry); }
+  & .save-bar { border-radius: 8px; padding-left: 0.5rem; box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.4); }
+
   /* Tighter with a mouse. Fingers keep the full 44px. */
   @media (min-width: 40rem) and (pointer: fine) {
-    & :is(.btn-primary, .btn-quiet, .btn, .btn-text, .compact) { min-height: 2.125rem; }
+    & :is(.btn-primary, .btn-quiet, .btn, .btn-text, .compact, .choice) { min-height: 2.125rem; }
+    & .input { padding: 0.4375rem 0.75rem; font-size: 0.9375rem; }
     & header nav a:not([aria-label]) { min-height: 2rem; padding-inline: 0.75rem; }
     & .btn-primary { padding-block: 0.25rem; }
     & header nav .btn-primary { height: 2.125rem; }

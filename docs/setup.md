@@ -32,7 +32,7 @@ The dashboard's **Setup** page shows the same checks. Restart `npm run dev` afte
 
 1. Create a project at https://supabase.com/dashboard. Choose the **Mumbai** region. Make the database password from
    letters and numbers only, and keep it.
-2. Open **SQL Editor**. Paste in all of `supabase/migrations/0001_init.sql` and run it. Do the same with `0002_photo_bucket.sql` and `0003_unique_people.sql`.
+2. Open **SQL Editor**. Paste in all of `supabase/migrations/0001_init.sql` and run it. Do the same with `0002_photo_bucket.sql`, `0003_unique_people.sql` and `0004_undo_delete.sql`.
 3. **Project Settings → API Keys**: copy the publishable key to `SUPABASE_PUBLISHABLE_KEY` and the secret key to
    `SUPABASE_SECRET_KEY`. The project URL goes in `SUPABASE_URL`.
 4. **Connect → Transaction pooler**: copy the address to `DATABASE_URL` and put your database password in it.
@@ -104,3 +104,15 @@ Use a made-up person. Tick these off on the live site, on a phone as well as a l
 - [ ] Add an event for tomorrow. An email arrives after 8 PM, and another after 8 AM on the day.
 - [ ] If you connected Drive, the photo is in the folder **WithLove originals**.
 - [ ] Pause the made-up person and check their link stops, then resume and delete them.
+
+## Backups
+
+**Setup > Download backup** saves all people, notes, events, messages and links as one file. Keep it private. It lists photos but doesn't hold them: they stay in Supabase storage, with originals in Google Drive.
+
+To restore one, put the address of an empty database that already has its tables into `DATABASE_URL`, then run:
+
+```
+npm run restore-backup -- withlove-backup-2026-12-27.json
+```
+
+It refuses to touch a database that already has anything saved. Photos show again only if it's the same Supabase project.

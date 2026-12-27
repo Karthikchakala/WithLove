@@ -20,7 +20,7 @@ export function SongDeck({ track, song }: { track: Track; song: ReturnType<typeo
         </svg>
       </button>
       <section className={styles.card}>
-        <p className={styles.over}>{song.playing ? "Now playing" : "Press play"}</p>
+        <p className={styles.over}>{song.broken ? "Tap its name to hear it" : song.playing ? "Now playing" : "Press play"}</p>
         <h2>Our song</h2>
         <SongPlayer track={track} song={song} />
       </section>

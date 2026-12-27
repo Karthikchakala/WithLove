@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import { LogoMark, Wordmark } from "@/components/Brand";
 import { ThemeButton } from "@/components/ThemeButton";
+import { orGiveUp } from "@/features/stage/orGiveUp";
 import type { QualitySettings } from "@/features/stage/quality";
 import { Icon, ICONS, type IconName } from "./parts";
 import styles from "./wish.module.css";
 
-const Age3D = dynamic(() => import("../Age3D"), { ssr: false });
+const Age3D = dynamic(() => orGiveUp(import("../Age3D")), { ssr: false });
 
 type Props = {
   name: string;

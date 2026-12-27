@@ -1,4 +1,3 @@
-import type { ComponentType } from "react";
 import type { EventKind } from "@/features/events/schema";
 import type { GiftPhoto } from "@/features/gift/Gallery";
 import type { QualitySettings } from "@/features/stage/quality";
@@ -26,13 +25,16 @@ export type Template = {
   sky?: { background: string; text: "light" | "dark" };
   /** Colours of the doors it opens behind: paint, then pattern. */
   doors?: readonly [paint: string, pattern: string];
-  /** Loads only this scene's code. */
-  load?: () => Promise<{ default: ComponentType<SceneProps> }>;
 };
 
 const budget = { drawCalls: 50, triangles: 100_000 };
 
-/** Birthday scenes come first, then those made for one festival or occasion. */
+/**
+ * Only descriptions, because the server reads this too. The 3D code is listed in scenes.ts: naming it here
+ * would make every friend's page download the 3D engine, even the countdown.
+ *
+ * Birthday scenes come first, then those made for one festival or occasion.
+ */
 export const TEMPLATES: readonly Template[] = [
   {
     id: "balloon-sky",
@@ -43,7 +45,6 @@ export const TEMPLATES: readonly Template[] = [
     photos: [3, 8],
     budget,
     sky: { background: "linear-gradient(#7fc0ef, #c5dff5 38%, #ffdbe6 72%, #ffe8c9)", text: "dark" },
-    load: () => import("./BalloonSky"),
   },
   {
     id: "carousel",
@@ -55,7 +56,6 @@ export const TEMPLATES: readonly Template[] = [
     budget,
     hint: "Swipe to spin it",
     sky: { background: "linear-gradient(#3d2a6b, #8a4b94 40%, #ec8a9f 72%, #ffc59b)", text: "light" },
-    load: () => import("./Carousel"),
   },
   {
     id: "lantern-lake",
@@ -66,7 +66,6 @@ export const TEMPLATES: readonly Template[] = [
     photos: [1, 6],
     budget,
     sky: { background: "linear-gradient(#0c1033, #232058 45%, #5a3a78 62%, #14143a 66%, #0a0c26)", text: "light" },
-    load: () => import("./LanternLake"),
   },
   {
     id: "pop-up-book",
@@ -78,7 +77,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Tap to turn the page",
     sky: { background: "linear-gradient(#ffd9a8, #ffe9c9 45%, #f9cfc0)", text: "dark" },
     doors: ["#a4243f", "#ffd36b"],
-    load: () => import("./PopUpBook"),
   },
   {
     id: "snow-globe",
@@ -90,7 +88,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Swipe to shake it",
     sky: { background: "linear-gradient(#8fb8f0, #c6c3f2 48%, #f6cfe0)", text: "dark" },
     doors: ["#3d4f9f", "#ffffff"],
-    load: () => import("./SnowGlobe"),
   },
   {
     id: "neon-arcade",
@@ -102,7 +99,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Tap for the next level",
     sky: { background: "linear-gradient(#0b0626, #24104f 55%, #4a1466 80%, #160a3a)", text: "light" },
     doors: ["#1d0f4a", "#ff3d9a"],
-    load: () => import("./NeonArcade"),
   },
   {
     id: "tiny-planet",
@@ -114,7 +110,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Swipe to spin the planet",
     sky: { background: "radial-gradient(110% 70% at 50% 70%, #3b57a8, #1c2660 60%, #0c1238)", text: "light" },
     doors: ["#1b2a6b", "#8fd3ff"],
-    load: () => import("./TinyPlanet"),
   },
   {
     id: "record-room",
@@ -126,7 +121,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Swipe to look through them",
     sky: { background: "linear-gradient(#3a1f2d, #7a3b34 55%, #b8643f)", text: "light" },
     doors: ["#5a2a22", "#ffb45e"],
-    load: () => import("./RecordRoom"),
   },
   {
     id: "firework-harbour",
@@ -138,7 +132,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Tap the sky for fireworks",
     sky: { background: "linear-gradient(#080a2c, #1d1c58 45%, #4c3183 68%, #7a4a8f)", text: "light" },
     doors: ["#15194f", "#ffd166"],
-    load: () => import("./FireworkHarbour"),
   },
   {
     id: "secret-garden",
@@ -150,7 +143,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Tap the leaves to grow flowers",
     sky: { background: "linear-gradient(#2f7a45, #27663b 45%, #1d4c2d)", text: "light" },
     doors: ["#245c3a", "#ffc1d3"],
-    load: () => import("./SecretGarden"),
   },
   {
     id: "gift-box",
@@ -162,7 +154,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Tap for more confetti",
     sky: { background: "linear-gradient(#ffc2d1, #ffdfd6 45%, #fff0d2)", text: "dark" },
     doors: ["#b81f5c", "#ffd36b"],
-    load: () => import("./GiftBox"),
   },
   {
     id: "golden-rings",
@@ -174,7 +165,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Swipe to turn",
     sky: { background: "radial-gradient(90% 55% at 50% 52%, #c95a6d, #7c2444 60%, #471530)", text: "light" },
     doors: ["#6b1836", "#f0c070"],
-    load: () => import("./GoldenRings"),
   },
   {
     id: "midnight-fireworks",
@@ -186,7 +176,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Tap the sky for fireworks",
     sky: { background: "linear-gradient(#070b2a, #1c1a52 50%, #54307a 78%, #a0527d)", text: "light" },
     doors: ["#14184a", "#f3c766"],
-    load: () => import("./MidnightFireworks"),
   },
   {
     id: "kite-festival",
@@ -198,7 +187,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Swipe to pull the strings",
     sky: { background: "linear-gradient(#3f9fdc, #9bd3ee 42%, #ffe9b0 66%, #ffc870)", text: "dark" },
     doors: ["#b2481a", "#ffe08a"],
-    load: () => import("./KiteFestival"),
   },
   {
     id: "mango-doorway",
@@ -210,7 +198,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Swipe to move the photos",
     sky: { background: "linear-gradient(#f9e7a0, #fdf3cf 50%, #d9ecb4)", text: "dark" },
     doors: ["#2f6b34", "#ffd35c"],
-    load: () => import("./MangoDoorway"),
   },
   {
     id: "flower-tower",
@@ -222,7 +209,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Swipe to turn it",
     sky: { background: "linear-gradient(#7a1f4d, #c8443f 48%, #f39a3d 82%, #ffc96b)", text: "light" },
     doors: ["#8c1d3a", "#ffc24a"],
-    load: () => import("./FlowerTower"),
   },
   {
     id: "festival-of-lights",
@@ -234,7 +220,6 @@ export const TEMPLATES: readonly Template[] = [
     hint: "Tap the sky for fireworks",
     sky: { background: "linear-gradient(#0d0a2c, #2a1450 45%, #5c2359 75%, #7d3350)", text: "light" },
     doors: ["#4b1660", "#ffb84d"],
-    load: () => import("./FestivalOfLights"),
   },
 ];
 
@@ -243,7 +228,7 @@ export type TemplateChoice = Pick<Template, "id" | "name" | "concept" | "photos"
 
 /** Templates that fit this event. */
 export function availableTemplates(kind: EventKind): TemplateChoice[] {
-  return TEMPLATES.filter((t) => t.load && t.kinds.includes(kind)).map(
+  return TEMPLATES.filter((t) => t.kinds.includes(kind)).map(
     ({ id, name, concept, photos }) => ({ id, name, concept, photos }),
   );
 }

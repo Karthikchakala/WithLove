@@ -38,6 +38,7 @@ export default async function Page() {
 
       <section className="mt-12">
         <SectionTitle>Reminder emails</SectionTitle>
+        <p className="mb-3 text-muted">You also get an email the first time someone opens their page.</p>
         <ReminderTools />
         {reminders.length === 0 ? <Empty>No reminders sent yet.</Empty> : (
           <ul className="panel divide-y divide-line">
@@ -52,6 +53,15 @@ export default async function Page() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="mt-12">
+        <SectionTitle>Backup</SectionTitle>
+        <div className="space-y-3 border-y border-line px-2 py-4">
+          <p>Download all your people, notes, events and messages as one file. Photos aren't in it.</p>
+          <a href="/admin/api/backup" download className="btn-quiet">Download backup</a>
+          <p className="text-muted">Keep the file private, because it has everyone's details and links. <b>docs/setup.md</b> shows how to restore it.</p>
+        </div>
       </section>
 
       <section className="mt-12">

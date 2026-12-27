@@ -4,13 +4,14 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BlowReading } from "@/features/blow/detector";
 import { useBlow, type MicState } from "@/features/blow/useBlow";
+import { orGiveUp } from "@/features/stage/orGiveUp";
 import type { StageStats } from "@/features/stage/Stage3D";
 import type { QualitySettings } from "@/features/stage/quality";
 import { Cake2D } from "../Cake2D";
 import { Icon, ICONS } from "./parts";
 import styles from "./candles.module.css";
 
-const Cake3D = dynamic(() => import("../Cake3D"), { ssr: false });
+const Cake3D = dynamic(() => orGiveUp(import("../Cake3D")), { ssr: false });
 
 const CANDLES = 5;
 const COLOURS = ["#f7a1b8", "#fbd68a", "#c4a5f0", "#9fe0bd", "#f77f9c"];
