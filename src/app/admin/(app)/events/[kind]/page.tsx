@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CardList } from "@/components/CardList";
 import { PageTitle, SectionTitle } from "@/components/ui";
 import { cardsOfKind, listMemories } from "@/features/events/data";
@@ -31,6 +31,9 @@ export default async function Page({ params, searchParams }: Props) {
   const [people, saved, memories] = await Promise.all([listPeople(db), isMemory ? [] : cardsOfKind(db, kind), isMemory ? listMemories(db) : []]);
   const { person, festival } = await searchParams;
   const withBirthday = new Set(kind === "birthday" ? saved.map((c) => c.personId) : []);
+  // Everyone has one birthday, so asking to add it again opens the one that's there.
+  const theirs = kind === "birthday" && person ? saved.find((c) => c.personId === person) : undefined;
+  if (theirs) redirect(`/admin/cards/${theirs.id}`);
   const available = people.filter((p) => !withBirthday.has(p.id));
   const info = kindInfo(kind);
 
@@ -40,6 +43,9 @@ export default async function Page({ params, searchParams }: Props) {
         New {info.one.toLowerCase()}
       </PageTitle>
       {isMemory && <p className="-mt-3 mb-6 text-muted">Kept here for you, and never sent. The photos also show in the photo booth on the birthday of everyone you tag.</p>}
+      {withBirthday.size > 0 && (
+        <p className="-mt-3 mb-6 text-muted">Everyone has one birthday, so people who already have theirs aren't in this list. <a href="#saved" className="font-semibold text-rose hover:underline">Open a saved birthday</a> to change it.</p>
+      )}
       <div className="max-w-2xl">
         <EventForm
           key={`${kind} ${festival ?? ""}`}
