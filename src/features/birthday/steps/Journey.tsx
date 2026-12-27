@@ -29,7 +29,7 @@ type Props = {
 const defaultLetter = (age: number | null) =>
   `Happy birthday! ${age === null ? "Today" : `Turning ${age}`} is a wonderful thing to celebrate, and I'm so glad I get to say it out loud: you make life brighter just by being in it.\n\nHere's to a year that feels like yours from the very first day.`;
 
-/** The gift: letter, photos, song, cake, wish. A page can't be shared without a letter and photos, so only previews ever miss one. */
+/** The gift: letter, photos, song, cake, wish. A page can't be shared without photos, so only previews ever miss them. */
 export function Journey({ card, tier, song, onGiveUp, onRestart, testing }: Props) {
   const [id, setId] = useState("letter");
   const quality = tier === "2d" ? null : QUALITY[tier];

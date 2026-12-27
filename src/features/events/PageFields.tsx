@@ -51,8 +51,6 @@ type Props = {
 };
 export type Services = { ai: boolean; drive: boolean };
 
-/** Birthdays can be saved unfinished, so this says when it matters. */
-const NEEDED = "Needed before you can share the link.";
 /** What they get when no template is chosen. */
 const BEST_MATCH = { label: "Best match", hint: "Picks the 3D scene made for the occasion." };
 
@@ -74,7 +72,7 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
   }
   return (
     <>
-      <Field label={letter ? "Your letter" : birthday ? "Letter" : "Message (optional)"} hint={letter ? undefined : birthday ? `Slides out of the envelope. ${NEEDED}` : "You can write this later"} error={errors.message}>
+      <Field label={letter ? "Your letter" : birthday ? "Letter (optional)" : "Message (optional)"} hint={letter ? undefined : birthday ? "Slides out of the envelope. Leave it empty and a short birthday letter is written for you." : "You can write this later"} error={errors.message}>
         {(p) => <textarea {...p} className="input" rows={letter ? 12 : 5} value={value.message} onChange={(e) => set("message", e.target.value)} />}
       </Field>
       <div className="!mt-0"><WriteHelp subject={{ kind, ...subject }} ready={services.ai} onUse={(message) => set("message", message)} /></div>

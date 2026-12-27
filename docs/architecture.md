@@ -33,7 +33,7 @@ Try them at `/test/scene?title=Diwali&photos=5` (also `kind`, `partner`, `templa
 
 ### 3D scenes
 
-A birthday opens step by step (`src/features/birthday/steps/`): letter, photo booth, song, the 3D cake to blow out, and a last wish. Its letter and photos must be saved before the link can be shared. Happy birthday music (`public/music`) plays unless they have their own song, which is carried over to each new year. Other categories can open in a 3D scene (`src/templates/`).
+A birthday opens step by step (`src/features/birthday/steps/`): letter, photo booth, song, the 3D cake to blow out, and a last wish. It needs at least one photo before the link can be shared; an empty letter gets a ready-made one. Happy birthday music (`public/music`) plays unless they have their own song, which is carried over to each new year. Other categories can open in a 3D scene (`src/templates/`).
 The dashboard offers the entries in `registry.ts` for the categories listed in their `kinds`. Their 3D code is listed separately in `scenes.ts`, which only client components may import: when the server could reach it, every friend's page downloaded the whole 3D engine, even the countdown.
 Without a template, or on devices without 3D, the message and photos follow the cake directly.
 Scenes that write something use the friend's name, or the year for New Year.

@@ -154,14 +154,14 @@ describe("links", () => {
     });
     expect((await loadPreview(db, id!))!.photos[0]!.src).toBe(`/admin/api/photos/${second}`);
   });
-  it("need a letter and photo, but no song, before a birthday can be shared, or stay shared", async () => {
+  it("need a photo, but no letter or song, before a birthday can be shared, or stay shared", async () => {
     const [id] = await create({ kind: "birthday", personIds: [await person("Bare")], message: null, photoIds: [], date: { month: 1, day: 10, year: null } });
-    await expect(events.setStatus(db, id!, "ready")).rejects.toMatchObject({ field: "message", message: "A birthday page needs a letter and at least one photo. Add and save them first" });
+    await expect(events.setStatus(db, id!, "ready")).rejects.toMatchObject({ field: "photoIds", message: "A birthday page needs at least one photo. Add and save it first" });
     const edit = async (change: object) => events.updateCard(db, id!, editOf((await events.getCard(db, id!))!, change), TODAY);
-    await edit({ message: "Hi", photoIds: [somePhoto] });
+    await edit({ photoIds: [somePhoto] });
     await events.setStatus(db, id!, "ready");
     await edit({ track: null });
-    await expect(edit({ message: null })).rejects.toEqual(problem("message"));
+    await expect(edit({ photoIds: [] })).rejects.toEqual(problem("photoIds"));
     expect(await loadPublicCard(db, (await events.getCard(db, id!))!.token, indiaNoon("2027-01-10"))).toMatchObject({ card: { track: { title: "Happy Birthday" } } });
   });
   it("open a letter any time if it has no date, and keep a dated one shut", async () => {

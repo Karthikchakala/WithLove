@@ -299,7 +299,7 @@ export function updateCard(db: Db, id: string, edit: CardEdit, today: string): P
     if (date?.year && card.repeatsYearly && dateIn(date.year, date.month, date.day) > today) throw new FormProblem("date.year", "This year is in the future");
     if (card.kind === "letter" && !edit.message) throw new FormProblem("message", "Write the letter");
 
-    if (card.status !== "unfinished") checkComplete(card.kind, edit, (await memoryPhotos(tx, id)).length);
+    if (card.status !== "unfinished") checkComplete(card.kind, edit.photoIds.length + (await memoryPhotos(tx, id)).length);
 
     const moved = date?.month !== (card.month ?? undefined) || date?.day !== (card.day ?? undefined)
       || (!card.repeatsYearly && (date?.year ?? null) !== card.startYear);
@@ -368,23 +368,16 @@ async function updateMemory(tx: Db, card: CardDetail, edit: CardEdit): Promise<s
   return (await tx.query<{ id: string }>(`select c.id ${FROM} where c.event_id = $1 limit 1`, [eventId]))[0]!.id;
 }
 
-/** A birthday needs its letter and photos. It can be saved without them, but not shared. Music plays by itself. */
-function checkComplete(kind: EventKind, page: { message?: string | null; photoIds: string[] }, fromMemories: number) {
-  if (kind !== "birthday") return;
-  const missing = [
-    !page.message && (["message", "a letter"] as const),
-    page.photoIds.length + fromMemories === 0 && (["photoIds", "at least one photo"] as const),
-  ].filter((part) => part !== false);
-  if (missing.length === 0) return;
-  const names = missing.map(([, name]) => name).join(" and ");
-  throw new FormProblem(missing[0]![0], `A birthday page needs ${names}. Add and save ${missing.length > 1 ? "them" : "it"} first`);
+/** A birthday needs a photo for its photo booth. It can be saved without one, but not shared. An empty letter gets a ready-made one. */
+function checkComplete(kind: EventKind, photos: number) {
+  if (kind === "birthday" && photos === 0) throw new FormProblem("photoIds", "A birthday page needs at least one photo. Add and save it first");
 }
 
 export async function setStatus(db: Db, id: string, status: "draft" | "ready" | "forwarded", now = new Date()) {
   const card = await getCard(db, id);
   if (!card) throw new FormProblem("form", "This page no longer exists");
   if (card.kind === "memory") throw new FormProblem("form", "Memories are kept here and never sent");
-  if (status !== "draft") checkComplete(card.kind, { message: card.content.message, photoIds: card.photoIds }, (await memoryPhotos(db, id)).length);
+  if (status !== "draft") checkComplete(card.kind, card.photoIds.length + (await memoryPhotos(db, id)).length);
   await db.query(
     // The 24 hours start when the link is switched on. Marking it forwarded, or not, doesn't restart them.
     `update cards c set status = $2::card_status, forwarded_at = case when $2 = 'forwarded' then now() end,
