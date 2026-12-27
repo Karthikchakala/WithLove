@@ -10,7 +10,7 @@
   text-align: left;
 }
 .song img { flex: none; border-radius: 0.6rem; }
-.song a { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.song a, .song > div { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
 .song a:hover b { text-decoration: underline; }
 .song b, .song span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .song span { color: var(--muted); }

@@ -154,15 +154,15 @@ describe("links", () => {
     });
     expect((await loadPreview(db, id!))!.photos[0]!.src).toBe(`/admin/api/photos/${second}`);
   });
-  it("need a letter, photo and song before a birthday can be shared, or stay shared", async () => {
+  it("need a letter and photo, but no song, before a birthday can be shared, or stay shared", async () => {
     const [id] = await create({ kind: "birthday", personIds: [await person("Bare")], message: null, photoIds: [], date: { month: 1, day: 10, year: null } });
     await expect(events.setStatus(db, id!, "ready")).rejects.toMatchObject({ field: "message", message: "A birthday page needs a letter and at least one photo. Add and save them first" });
     const edit = async (change: object) => events.updateCard(db, id!, editOf((await events.getCard(db, id!))!, change), TODAY);
     await edit({ message: "Hi", photoIds: [somePhoto] });
     await events.setStatus(db, id!, "ready");
-    await expect(edit({ track: null })).rejects.toEqual(problem("track"));
-    await events.setStatus(db, id!, "draft");
     await edit({ track: null });
+    await expect(edit({ message: null })).rejects.toEqual(problem("message"));
+    expect(await loadPublicCard(db, (await events.getCard(db, id!))!.token, indiaNoon("2027-01-10"))).toMatchObject({ card: { track: { title: "Happy Birthday" } } });
   });
   it("open a letter any time if it has no date, and keep a dated one shut", async () => {
     const p = await person("Reader");
@@ -398,7 +398,10 @@ describe("home screen", () => {
     const [next, ...rest] = await events.cardsForPerson(db, p);
     expect(rest).toHaveLength(1);
     expect(next).toMatchObject({ occursOn: "2027-12-26", turning: 27, status: "unfinished" });
-    expect((await events.getCard(db, next!.id))!.content).toEqual({ from: null, qualities: ["kind"] });
+    const copy = (await events.getCard(db, next!.id))!;
+    expect(copy.content).toEqual({ from: null, qualities: ["kind"] });
+    // Their song is only chosen once.
+    expect(copy.track).toEqual(SONG);
   });
   it("deletes an event with all its pages", async () => {
     const p = await person("Delete");

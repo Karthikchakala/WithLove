@@ -1,9 +1,13 @@
 import { z } from "zod";
+import type { Track } from "@/features/events/schema";
 import { dateIn, startOfDay } from "@/lib/dates";
+import { BIRTHDAY_MUSIC } from "./music";
 import { readGift, type Gift, type GiftRow } from "@/features/gift/content";
 
 /** What the page needs. The birth year stays on the server; only the age is sent. */
-export type BirthdayCard = Gift & {
+export type BirthdayCard = Omit<Gift, "track"> & {
+  /** Their own song, or the birthday music. */
+  track: Track;
   age: number | null;
   dateLabel: string;
   qualities: string[];
@@ -38,8 +42,10 @@ export function toBirthdayCard(row: BirthdayCardRow, photoBase = ""): BirthdayCa
   const { qualities } = contentSchema.parse(row.content ?? {});
   const { month, day } = row.event;
   const opens = row.occursOn ?? dateIn(row.year, month, day);
+  const gift = readGift(row, photoBase);
   return {
-    ...readGift(row, photoBase),
+    ...gift,
+    track: gift.track ?? BIRTHDAY_MUSIC,
     qualities,
     opensAt: startOfDay(opens).getTime(),
     age: ageOnCard(row.event.year, row.year),

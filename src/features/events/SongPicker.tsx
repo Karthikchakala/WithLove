@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { Track } from "./schema";
 
-export function SongPicker({ value, onChange }: { value: Track | null; onChange: (track: Track | null) => void }) {
+type Props = {
+  value: Track | null;
+  onChange: (track: Track | null) => void;
+  /** Plays when nothing is chosen, so there's no need to search. */
+  standard?: Track;
+};
+
+export function SongPicker({ value, onChange, standard }: Props) {
+  const [choosing, setChoosing] = useState(false);
   const [term, setTerm] = useState("");
   const [found, setFound] = useState<Track[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -63,10 +71,12 @@ export function SongPicker({ value, onChange }: { value: Track | null; onChange:
     <>
       <audio ref={audio} onPause={() => setPlaying(null)} />
       {value ? (
-        <div className="panel">{row(value, <button type="button" className="min-h-11 px-2 text-muted hover:text-ink" onClick={() => onChange(null)}>Remove</button>)}</div>
+        <div className="panel">{row(value, <button type="button" className="min-h-11 px-2 text-muted hover:text-ink" onClick={() => { audio.current?.pause(); onChange(null); }}>Remove</button>)}</div>
+      ) : standard && !choosing ? (
+        <div className="panel">{row(standard, <button type="button" className="min-h-11 px-2 text-muted hover:text-ink" onClick={() => { audio.current?.pause(); setChoosing(true); }}>Change</button>)}</div>
       ) : (
         <>
-          <input type="search" aria-label="Search for a song" className="input" placeholder="Search by song or artist" value={term} onChange={(e) => setTerm(e.target.value)}
+          <input type="search" aria-label="Search for a song" className="input" autoFocus={choosing} placeholder="Search by song or artist" value={term} onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} />
           {failed && <p role="alert" className="mt-2 text-danger">Song search isn't responding. Try again in a minute.</p>}
           <p role="status" className={searching && !found?.length ? "mt-2 text-muted" : "sr-only"}>{searching && "Searching…"}</p>
@@ -75,11 +85,12 @@ export function SongPicker({ value, onChange }: { value: Track | null; onChange:
             <ul className={`panel mt-2 divide-y divide-line transition-opacity ${searching ? "opacity-60" : ""}`}>
               {found.map((song) => (
                 <li key={song.id}>
-                  {row(song, <button type="button" className="btn-quiet" onClick={() => { audio.current?.pause(); onChange(song); setTerm(""); }}>Use</button>)}
+                  {row(song, <button type="button" className="btn-quiet" onClick={() => { audio.current?.pause(); onChange(song); setTerm(""); setChoosing(false); }}>Use</button>)}
                 </li>
               ))}
             </ul>
           )}
+          {standard && <button type="button" className="btn-text mt-2" onClick={() => { audio.current?.pause(); setTerm(""); setChoosing(false); }}>Keep the birthday music</button>}
         </>
       )}
     </>

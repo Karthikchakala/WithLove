@@ -53,6 +53,7 @@ export async function updateCardAction(cardId: string, input: unknown): Promise<
   refreshAll();
   // Untagging someone from a memory removes their copy, which may be the one that was open.
   if (saved.value !== cardId) redirect(`/admin/cards/${saved.value}`);
+  if ((await getCard(await database(), cardId))?.kind === "birthday") redirect(`/admin/people?saved=${cardId}`);
   return { ok: true };
 }
 

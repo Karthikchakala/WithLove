@@ -5,7 +5,7 @@ import { optional, text } from "@/lib/forms";
 
 /** The dashboard's category cards, in order. */
 export const EVENT_KINDS = [
-  { id: "birthday", label: "Birthdays", one: "Birthday", hint: "A letter, photos, a song, then a cake to blow out" },
+  { id: "birthday", label: "Birthdays", one: "Birthday", hint: "A letter, photos, music, then a cake to blow out" },
   { id: "letter", label: "Letters", one: "Letter", hint: "Something to say, sealed in an envelope" },
   { id: "memory", label: "Memories", one: "Memory", hint: "Photos and words to keep. The photos join their birthday" },
   { id: "festival", label: "Festivals", one: "Festival", hint: "One wish for everyone you choose, each with their own link" },

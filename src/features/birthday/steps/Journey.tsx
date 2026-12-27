@@ -7,6 +7,7 @@ import type { useSong } from "@/features/gift/useSong";
 import { QUALITY, type QualityTier } from "@/features/stage/quality";
 import type { BirthdayCard } from "../card";
 import { onStepChange, stepBack, stepForward } from "../stepHistory";
+import { isBirthdayMusic } from "../music";
 import { Candles } from "./Candles";
 import { FinalWish } from "./FinalWish";
 import { Letter } from "./Letter";
@@ -28,7 +29,7 @@ type Props = {
 const defaultLetter = (age: number | null) =>
   `Happy birthday! ${age === null ? "Today" : `Turning ${age}`} is a wonderful thing to celebrate, and I'm so glad I get to say it out loud: you make life brighter just by being in it.\n\nHere's to a year that feels like yours from the very first day.`;
 
-/** The gift: letter, photos, song, cake, wish. A page can't be shared without the first three, so only previews ever miss one. */
+/** The gift: letter, photos, song, cake, wish. A page can't be shared without a letter and photos, so only previews ever miss one. */
 export function Journey({ card, tier, song, onGiveUp, onRestart, testing }: Props) {
   const [id, setId] = useState("letter");
   const quality = tier === "2d" ? null : QUALITY[tier];
@@ -36,10 +37,10 @@ export function Journey({ card, tier, song, onGiveUp, onRestart, testing }: Prop
   const steps: Step[] = [
     { id: "letter", label: "The letter", icon: "letter", tint: "#f9bfcc", tint2: "#e7cdf0", show: () => <Letter name={card.name} from={card.from} message={card.message ?? defaultLetter(card.age)} /> },
     ...(card.photos.length > 0 ? [{ id: "moments", label: "Moments", icon: "camera" as const, tint: "#fcbdaa", tint2: "#f6c3d2", show: () => <PhotoBooth photos={card.photos} /> }] : []),
-    ...(card.track ? [{ id: "song", label: "Our song", icon: "song" as const, tint: "#c4e6d4", tint2: "#d5dcec", show: () => <SongDeck track={card.track!} song={song} /> }] : []),
+    { id: "song", label: isBirthdayMusic(card.track) ? "Your music" : "Our song", icon: "song", tint: "#c4e6d4", tint2: "#d5dcec", show: () => <SongDeck track={card.track} song={song} /> },
     {
       id: "candles", label: "The candles", icon: "candle", tint: "#fbe0cf", tint2: "#fbe0cf",
-      show: () => <Candles quality={quality} onGiveUp={onGiveUp} onListen={song.pause} onOut={() => card.track && song.play()} onDone={() => go(at + 1)} testing={testing} />,
+      show: () => <Candles quality={quality} onGiveUp={onGiveUp} onListen={song.pause} onOut={song.play} onDone={() => go(at + 1)} testing={testing} />,
     },
     { id: "wish", label: "The wish", icon: "heart", tint: "#fdeedd", tint2: "#fde3b4", show: () => null },
   ];

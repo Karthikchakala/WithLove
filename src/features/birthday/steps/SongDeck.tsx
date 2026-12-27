@@ -1,10 +1,12 @@
 import type { Track } from "@/features/events/schema";
+import { isBirthdayMusic } from "@/features/birthday/music";
 import { SongPlayer } from "@/features/gift/SongPlayer";
 import type { useSong } from "@/features/gift/useSong";
 import styles from "./song.module.css";
 
 /** A record player. Tapping the record starts and stops their song. */
 export function SongDeck({ track, song }: { track: Track; song: ReturnType<typeof useSong> }) {
+  const standard = isBirthdayMusic(track);
   return (
     <div className={styles.step}>
       <button className={styles.deck} data-playing={song.playing} onClick={song.playing ? song.pause : song.play} disabled={song.broken} aria-label={song.playing ? "Pause the song" : "Play the song"}>
@@ -20,8 +22,8 @@ export function SongDeck({ track, song }: { track: Track; song: ReturnType<typeo
         </svg>
       </button>
       <section className={styles.card}>
-        <p className={styles.over}>{song.broken ? "Tap its name to hear it" : song.playing ? "Now playing" : "Press play"}</p>
-        <h2>Our song</h2>
+        <p className={styles.over}>{song.broken ? (standard ? "The music didn't load" : "Tap its name to hear it") : song.playing ? "Now playing" : "Press play"}</p>
+        <h2>{standard ? "A tune for your day" : "Our song"}</h2>
         <SongPlayer track={track} song={song} />
       </section>
     </div>

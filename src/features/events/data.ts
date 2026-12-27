@@ -368,16 +368,15 @@ async function updateMemory(tx: Db, card: CardDetail, edit: CardEdit): Promise<s
   return (await tx.query<{ id: string }>(`select c.id ${FROM} where c.event_id = $1 limit 1`, [eventId]))[0]!.id;
 }
 
-/** A birthday is its letter, photos and song. It can be saved without them, but not shared. */
-function checkComplete(kind: EventKind, page: { message?: string | null; photoIds: string[]; track: Track | null }, fromMemories: number) {
+/** A birthday needs its letter and photos. It can be saved without them, but not shared. Music plays by itself. */
+function checkComplete(kind: EventKind, page: { message?: string | null; photoIds: string[] }, fromMemories: number) {
   if (kind !== "birthday") return;
   const missing = [
     !page.message && (["message", "a letter"] as const),
     page.photoIds.length + fromMemories === 0 && (["photoIds", "at least one photo"] as const),
-    !page.track && (["track", "a song"] as const),
   ].filter((part) => part !== false);
   if (missing.length === 0) return;
-  const names = missing.map(([, name]) => name).join(", ").replace(/, ([^,]*)$/, " and $1");
+  const names = missing.map(([, name]) => name).join(" and ");
   throw new FormProblem(missing[0]![0], `A birthday page needs ${names}. Add and save ${missing.length > 1 ? "them" : "it"} first`);
 }
 
@@ -385,7 +384,7 @@ export async function setStatus(db: Db, id: string, status: "draft" | "ready" | 
   const card = await getCard(db, id);
   if (!card) throw new FormProblem("form", "This page no longer exists");
   if (card.kind === "memory") throw new FormProblem("form", "Memories are kept here and never sent");
-  if (status !== "draft") checkComplete(card.kind, { message: card.content.message, photoIds: card.photoIds, track: card.track }, (await memoryPhotos(db, id)).length);
+  if (status !== "draft") checkComplete(card.kind, { message: card.content.message, photoIds: card.photoIds }, (await memoryPhotos(db, id)).length);
   await db.query(
     // The 24 hours start when the link is switched on. Marking it forwarded, or not, doesn't restart them.
     `update cards c set status = $2::card_status, forwarded_at = case when $2 = 'forwarded' then now() end,
@@ -407,14 +406,14 @@ export const deleteEvent = (db: Db, eventId: string) => db.query(`delete from ev
 
 /**
  * Yearly events need a fresh page each year. This adds the next one, unfinished,
- * once the last has passed. Safe to run any number of times.
+ * once the last has passed. Their song comes along, so it's only ever chosen once. Safe to run any number of times.
  */
 export async function prepareNextYear(db: Db, today: string): Promise<number> {
-  const due = await db.query<{ id: string; kind: EventKind; month: number; day: number; personId: string; content: { from?: string | null; qualities?: string[] } }>(
-    `select e.id, e.kind, e.month, e.day, last.friend_id as "personId", last.content
+  const due = await db.query<{ id: string; kind: EventKind; month: number; day: number; personId: string; content: { from?: string | null; qualities?: string[] }; track: Track | null }>(
+    `select e.id, e.kind, e.month, e.day, last.friend_id as "personId", last.content, last.track
      from events e
      join lateral (
-       select distinct on (friend_id) friend_id, content, occurs_on from cards where event_id = e.id order by friend_id, year desc
+       select distinct on (friend_id) friend_id, content, track, occurs_on from cards where event_id = e.id order by friend_id, year desc
      ) last on true
      join friends f on f.id = last.friend_id and f.archived_at is null
      where e.repeats_yearly and last.occurs_on < $1::date`,
@@ -424,11 +423,12 @@ export async function prepareNextYear(db: Db, today: string): Promise<number> {
     const occursOn = nextOccurrence(e.month, e.day, today);
     // Two requests at once would try to add the same page; the second is ignored.
     await db.query(
-      `insert into cards (event_id, event_kind, friend_id, occurs_on, year, content, token)
-       values ($1, $2, $3, $4, $5, $6, $7) on conflict (event_id, friend_id, year) do nothing`,
+      `insert into cards (event_id, event_kind, friend_id, occurs_on, year, content, token, track)
+       values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (event_id, friend_id, year) do nothing`,
       [
         e.id, e.kind, e.personId, occursOn, Number(occursOn.slice(0, 4)),
         JSON.stringify({ from: e.content.from ?? null, qualities: e.content.qualities ?? [] }), newToken(),
+        e.track ? JSON.stringify(e.track) : null,
       ],
     );
   }

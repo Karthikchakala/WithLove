@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Field, Group } from "@/components/fields";
+import { BIRTHDAY_MUSIC } from "@/features/birthday/music";
 import { WriteHelp, type DraftSubject } from "@/features/drafts/WriteHelp";
 import type { FormErrors } from "@/lib/forms";
 import { PhotoPicker } from "./PhotoPicker";
@@ -97,8 +98,8 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
           </div>
         )}
       </Group>
-      <Group legend={birthday ? "Song" : "Song (optional)"} hint={`Plays a 30-second preview.${birthday ? ` ${NEEDED}` : ""}`} error={errors.track}>
-        <SongPicker value={value.track} onChange={(track) => set("track", track)} />
+      <Group legend={birthday ? "Music" : "Song (optional)"} hint={birthday ? "Happy birthday music plays by itself. If you pick a song instead, it's kept for their next birthdays too." : "Plays a 30-second preview."} error={errors.track}>
+        <SongPicker standard={birthday ? BIRTHDAY_MUSIC : undefined} value={value.track} onChange={(track) => set("track", track)} />
       </Group>
       {!birthday && templates.length > 0 && (
         <TemplatePicker templates={templates} none={BEST_MATCH} value={value.templateId} onChange={(id) => set("templateId", id)} photos={value.photoIds.length} error={errors.templateId} />
