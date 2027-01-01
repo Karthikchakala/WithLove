@@ -88,7 +88,7 @@ export function toSceneCard(row: SceneRow, photoBase = ""): SceneCard {
         track: gift.track ?? FESTIVAL_MUSIC,
         greeting: { festival: festival?.id ?? null, inside: gift.message ?? festival?.wish ?? ANY_WISH, ps: readSurprise(row.content) },
         heading: greeting,
-        notes: festival?.telugu ? [{ text: festival.telugu, lang: "te" }] : [],
+        notes: [],
         // The card's year, so an old link never changes its mind.
         spell: festival?.id === "new-year" ? String(row.year) : (festival?.name ?? row.title),
       };

@@ -79,7 +79,6 @@ export function FestivalExperience({ card, greeting, onBegin }: { card: SceneCar
         <div className={styles.card} data-open={isOpen}>
           <div className={styles.inside} inert={!isOpen}>
             <Frame className={styles.frame} />
-            {card.notes.map((note) => <p key={note.text} lang={note.lang} className={styles.note}>{note.text}</p>)}
             <Divider className={styles.divider} />
             <p className={styles.message}>{greeting.inside}</p>
             {greeting.ps && <p className={styles.ps}>P.S. {greeting.ps}</p>}

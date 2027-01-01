@@ -52,7 +52,6 @@
 .card[data-open="true"] .inside { height: auto; min-height: var(--h); }
 .card[data-open="false"] .inside > * { visibility: hidden; }
 .inside p { position: relative; margin: 0; }
-.inside .note { font-size: clamp(1rem, 4.4vw, 1.2rem); font-weight: 600; line-height: 1.5; }
 .divider { flex: none; width: 9rem; margin: 0.35rem 0; color: var(--gilt); }
 .inside .message { color: #47291c; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; font-style: italic; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .inside .ps { margin-top: 0.5rem; color: #47291c; font-family: Georgia, serif; font-size: 1rem; overflow-wrap: anywhere; }
