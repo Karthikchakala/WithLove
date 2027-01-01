@@ -1,5 +1,5 @@
 import type { Track } from "@/features/events/schema";
-import { isBirthdayMusic } from "@/features/birthday/music";
+import { isOurMusic } from "@/features/gift/music";
 import styles from "./gift.module.css";
 import type { useSong } from "./useSong";
 
@@ -9,7 +9,7 @@ export function SongPlayer({ track, song }: { track: Track; song: ReturnType<typ
     <div className={styles.song}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={track.artwork} alt="" width={48} height={48} />
-      {isBirthdayMusic(track) ? <div>{name}</div> : <a href={`https://music.apple.com/in/song/${track.id}`} target="_blank" rel="noreferrer">{name}</a>}
+      {isOurMusic(track) ? <div>{name}</div> : <a href={`https://music.apple.com/in/song/${track.id}`} target="_blank" rel="noreferrer">{name}</a>}
       {!song.broken && (
         <button onClick={song.playing ? song.pause : song.play} aria-label={song.playing ? "Pause the song" : "Play the song"}>
           <svg viewBox="0 0 24 24" width={24} height={24} fill="currentColor" aria-hidden>

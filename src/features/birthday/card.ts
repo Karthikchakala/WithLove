@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Track } from "@/features/events/schema";
 import { dateIn, startOfDay } from "@/lib/dates";
-import { BIRTHDAY_MUSIC } from "./music";
+import { BIRTHDAY_MUSIC } from "@/features/gift/music";
 import { readGift, type Gift, type GiftRow } from "@/features/gift/content";
 
 /** What the page needs. The birth year stays on the server; only the age is sent. */

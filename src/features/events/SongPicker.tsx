@@ -90,7 +90,7 @@ export function SongPicker({ value, onChange, standard }: Props) {
               ))}
             </ul>
           )}
-          {standard && <button type="button" className="btn-text mt-2" onClick={() => { audio.current?.pause(); setTerm(""); setChoosing(false); }}>Keep the birthday music</button>}
+          {standard && <button type="button" className="btn-text mt-2" onClick={() => { audio.current?.pause(); setTerm(""); setChoosing(false); }}>Keep the usual music</button>}
         </>
       )}
     </>

@@ -7,7 +7,7 @@ import type { useSong } from "@/features/gift/useSong";
 import { QUALITY, type QualityTier } from "@/features/stage/quality";
 import type { BirthdayCard } from "../card";
 import { onStepChange, stepBack, stepForward } from "../stepHistory";
-import { isBirthdayMusic } from "../music";
+import { isOurMusic } from "@/features/gift/music";
 import { Candles } from "./Candles";
 import { FinalWish } from "./FinalWish";
 import { Letter } from "./Letter";
@@ -37,7 +37,7 @@ export function Journey({ card, tier, song, onGiveUp, onRestart, testing }: Prop
   const steps: Step[] = [
     { id: "letter", label: "The letter", icon: "letter", tint: "#f9bfcc", tint2: "#e7cdf0", show: () => <Letter name={card.name} from={card.from} message={card.message ?? defaultLetter(card.age)} /> },
     ...(card.photos.length > 0 ? [{ id: "moments", label: "Moments", icon: "camera" as const, tint: "#fcbdaa", tint2: "#f6c3d2", show: () => <PhotoBooth photos={card.photos} /> }] : []),
-    { id: "song", label: isBirthdayMusic(card.track) ? "Your music" : "Our song", icon: "song", tint: "#c4e6d4", tint2: "#d5dcec", show: () => <SongDeck track={card.track} song={song} /> },
+    { id: "song", label: isOurMusic(card.track) ? "Your music" : "Our song", icon: "song", tint: "#c4e6d4", tint2: "#d5dcec", show: () => <SongDeck track={card.track} song={song} /> },
     {
       id: "candles", label: "The candles", icon: "candle", tint: "#fbe0cf", tint2: "#fbe0cf",
       show: () => <Candles quality={quality} onGiveUp={onGiveUp} onListen={song.pause} onOut={song.play} onDone={() => go(at + 1)} testing={testing} />,

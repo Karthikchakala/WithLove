@@ -63,7 +63,7 @@ export function CelebrationExperience({ card, onBegin }: { card: SceneCard; onBe
 const turns = (count: number) => Array.from({ length: count }, (_, i) => (360 / count) * i);
 
 /** A flower-like pattern in the style of a floor rangoli. Each door shows half. */
-function Pattern() {
+export function Pattern() {
   return (
     <svg viewBox="-100 -100 200 200" aria-hidden>
       <g fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinejoin="round">

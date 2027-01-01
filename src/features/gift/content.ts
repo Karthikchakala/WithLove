@@ -22,6 +22,9 @@ const line = z.string().trim().min(1).nullable().catch(null);
 /** When a memory happened. */
 export const readHappenedOn = (content: unknown) => z.object({ happenedOn: z.iso.date() }).safeParse(content).data?.happenedOn ?? null;
 
+/** What the owner hid under a festival's scratch card. */
+export const readSurprise = (content: unknown) => z.object({ surprise: line }).safeParse(content).data?.surprise ?? null;
+
 const contentSchema = z.object({ from: line, message: line });
 
 /** `photoBase` differs because friends and the owner load photos through different checks. */

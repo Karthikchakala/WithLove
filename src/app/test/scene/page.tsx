@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CelebrationExperience } from "@/features/celebration/CelebrationExperience";
+import { GiftPage } from "@/features/gift/GiftPage";
 import { toSceneCard } from "@/features/celebration/card";
 import { isEventKind } from "@/features/events/schema";
 import { samplePhotos } from "../samplePhotos";
@@ -22,10 +22,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     occursOn: `${year}-02-03`,
     templateId: text("template", "") || null,
     partnerName: text("partner", "") || null,
-    content: { from: text("from", "") || null, message: text("message", "") || null },
+    content: { from: text("from", "") || null, message: text("message", "") || null, surprise: text("surprise", "") || null },
     friend: { name: text("name", "Asha"), nickname: null },
     event: { month: 2, day: 3, year: 2020 },
   });
   card.photos = samplePhotos(text("photos", "0"));
-  return <CelebrationExperience card={card} />;
+  return <GiftPage card={{ kind: "scene", ...card }} />;
 }

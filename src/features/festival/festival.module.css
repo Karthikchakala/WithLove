@@ -1,0 +1,114 @@
+/* Keeps its own colours in dark mode, like the festival scenes. */
+.page {
+  --ink: #34203f;
+  --paper: #fffaf1;
+  color-scheme: light;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100svh;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+  /* Not "hidden", which would still let the page scroll itself to reach the sunrays. */
+  overflow: clip;
+  color: var(--ink);
+  text-align: center;
+}
+.page[data-text="light"] { --on-sky: #fff; }
+.page h1 { margin: 0; font-family: var(--font-display), Georgia, serif; font-weight: 400; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
+.rays { position: absolute; z-index: -1; top: 50%; left: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; opacity: 0.16; background: repeating-conic-gradient(var(--accent) 0 8deg, transparent 8deg 20deg); mask-image: radial-gradient(#000, transparent 62%); animation: turn 90s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+
+.desk { display: grid; place-content: center; justify-items: center; gap: clamp(1rem, 3svh, 2rem); min-width: 0; perspective: 1400px; }
+.invitation, .gifts > h1 { max-width: 34rem; color: var(--on-sky, var(--ink)); font-size: clamp(1.7rem, 1.3rem + 2vw, 2.7rem); animation: up 0.7s ease-out; }
+@keyframes up { from { opacity: 0; transform: translateY(1.5rem); } }
+
+.card { position: relative; width: min(21rem, 100%, 62svh); min-height: min(28rem, 62svh); transform-style: preserve-3d; transition: width 0.9s 0.35s ease-in-out; animation: float 5s ease-in-out infinite; }
+.card[data-open="true"] { width: min(25rem, 100%); animation: none; }
+@keyframes float { 50% { transform: translateY(-0.6rem) rotate(-0.8deg); } }
+.inside { position: absolute; inset: 0; display: grid; border-radius: 0.9rem; background: var(--paper); box-shadow: 0 1.5rem 3.5rem rgb(20 5 30 / 0.4); overflow: hidden; }
+.card[data-open="true"] .inside { position: relative; min-height: inherit; }
+.inside > div { align-self: center; margin: 0.6rem; padding: 1.5rem 1.25rem; border: 1px solid color-mix(in srgb, var(--accent), var(--door) 25%); border-radius: 0.5rem; }
+.card[data-open="false"] .inside > div { visibility: hidden; }
+.inside h1 { color: var(--door); font-size: clamp(1.6rem, 1.4rem + 1vw, 2.1rem); }
+.small { display: block; width: 3.5rem; margin: 0 auto 0.75rem; color: var(--door); }
+.small svg, .emblem svg, .pattern svg { display: block; width: 100%; height: auto; }
+.small svg { --door: #fffaf1; }
+.note { margin: 0.4rem 0 0; font-size: 1.05rem; }
+.inside hr { width: 4rem; margin: 1rem auto; border: 0; border-top: 3px dotted var(--accent); }
+.message { margin: 0; font-size: 1.1rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.from { margin: 1rem 0 0; color: var(--door); font-family: var(--font-script), cursive; font-size: 1.7rem; line-height: 1.3; overflow-wrap: anywhere; }
+.card[data-open="true"] .inside > div > * { animation: up 0.7s backwards ease-out; }
+.card[data-open="true"] .inside > div > :nth-child(1) { animation-delay: 0.65s; }
+.card[data-open="true"] .inside > div > :nth-child(2) { animation-delay: 0.8s; }
+.card[data-open="true"] .inside > div > :nth-child(n + 3) { animation-delay: 1s; }
+.card[data-open="true"] .inside > div > :nth-child(n + 5) { animation-delay: 1.25s; }
+
+/* Turns on its left edge like a real card, then gets out of the way. */
+.cover { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0.9rem; overflow: hidden; background: radial-gradient(circle, color-mix(in oklab, var(--door), white 16%), var(--door) 75%); box-shadow: 0 1rem 3rem rgb(20 5 30 / 0.35), inset 0 0 0 0.5rem var(--door), inset 0 0 0 calc(0.5rem + 1.5px) var(--accent); color: var(--accent); cursor: pointer; transform-origin: left; transition: transform 1.3s cubic-bezier(0.5, 0, 0.25, 1), opacity 0.45s 0.85s, visibility 0s 1.3s; }
+.card[data-open="true"] .cover { transform: rotateY(-165deg); opacity: 0; visibility: hidden; pointer-events: none; }
+.cover:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.cover > span { grid-area: 1 / 1; }
+.pattern { width: 92%; opacity: 0.45; animation: turn 60s linear infinite; }
+.emblem { position: relative; display: grid; place-items: center; width: 44%; aspect-ratio: 1; padding: 9%; border: 2px solid; border-radius: 50%; background: var(--door); }
+.emblem svg { animation: beat 2.6s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(1.07); } }
+
+.next, .last, .keep { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; padding: 0.6rem 1.8rem; border: 0; border-radius: 999px; background: var(--accent); color: #2b1420; font-weight: 700; cursor: pointer; box-shadow: 0 0.5rem 1.5rem rgb(20 5 30 / 0.3); }
+.next:focus-visible, .last:focus-visible, .skip:focus-visible, .boxes button:focus-visible { outline: 3px solid var(--on-sky, var(--ink)); outline-offset: 3px; }
+@media (hover: hover) { .next:hover, .last:hover, .keep:hover { background: color-mix(in oklab, var(--accent), white 25%); } }
+/* Room for the music button above an open card. */
+.desk:has([data-open="true"]) { padding-block: 2.5rem 0; }
+.sound { position: fixed; z-index: 9; top: max(0.75rem, env(safe-area-inset-top)); right: 0.75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.85); color: #34203f; cursor: pointer; }
+
+.gifts { display: grid; align-content: center; justify-items: center; gap: 1rem; min-width: 0; color: var(--on-sky, var(--ink)); }
+.gifts > p { margin: 0; font-size: 1.1rem; }
+.boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(0.5rem, 3vw, 2rem); width: min(100%, 44rem); margin-block: 1.5rem; }
+.boxes button { flex: 0 1 11rem; min-width: 8rem; padding: 0.5rem; border: 0; border-radius: 1rem; background: none; cursor: pointer; animation: drop 0.8s var(--wait) backwards cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes drop { from { opacity: 0; transform: translateY(-14rem) rotate(-12deg); } }
+.boxes svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0.6rem 0.8rem rgb(20 5 30 / 0.3)); }
+.boxes button[data-open="false"] svg { transform-origin: 50% 95%; animation: wiggle 3s calc(1.5s + var(--wait)) ease-in-out infinite; }
+@keyframes wiggle { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(-5deg) scale(1.03); } 84% { transform: rotate(5deg) scale(1.03); } 92% { transform: rotate(-3deg); } }
+.lid { transform-origin: 90% 50%; transform-box: fill-box; transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.shine { opacity: 0; transition: opacity 0.6s; }
+.boxes button[data-open="true"] .lid { transform: translate(10px, -16px) rotate(24deg); }
+.boxes button[data-open="true"] .shine { opacity: 1; }
+.skip { min-height: 2.75rem; padding: 0.4rem 1rem; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.last { animation: glow 1.8s ease-in-out infinite; }
+@keyframes glow { 50% { transform: scale(1.06); box-shadow: 0 0 2.5rem var(--accent); } }
+
+.surprise { width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); margin: auto; padding: 0; border: 0; border-radius: 1.5rem; background: #fffaf1; color: #34203f; overflow-y: auto; text-align: center; box-shadow: 0 2rem 5rem rgb(20 5 30 / 0.5); }
+.surprise[open] { animation: pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes pop { from { opacity: 0; transform: translateY(6rem) scale(0.4) rotate(-8deg); } }
+.surprise::backdrop { background: rgb(20 5 30 / 0.6); }
+.surprise > div { padding: 2rem 1.5rem 1.5rem; }
+.surprise h2 { margin: 0 0 0.75rem; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.7rem; line-height: 1.2; }
+.surprise p { margin: 0; }
+.surprise .blessing { padding: 1.5rem 1rem; border-block: 3px dotted var(--accent); font-size: 1.25rem; line-height: 1.55; text-wrap: balance; }
+.keep { margin-top: 1.5rem; box-shadow: none; }
+.sweets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 1rem; padding: 0.8rem; border-radius: 1rem; background: var(--door); }
+.sweets button { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 0.7rem; background: rgb(255 255 255 / 0.16); color: #fff; cursor: pointer; }
+.sweets button:focus-visible { outline: 3px solid #fff; }
+.sweets b { font-size: 0.95rem; animation: pop 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.sweets i { width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.75), transparent 32%), radial-gradient(circle at 62% 30%, #7a4b2a 0 5%, transparent 6%), radial-gradient(circle at 40% 62%, #7a4b2a 0 4%, transparent 5%), var(--sweet); box-shadow: inset -0.35rem -0.45rem 0.7rem rgb(90 40 10 / 0.35), 0 0.25rem 0.4rem rgb(0 0 0 / 0.3); transition: transform 0.2s; }
+@media (hover: hover) { .sweets button:hover i { transform: scale(1.08); } }
+.scratch { position: relative; display: grid; place-items: center; min-height: 9rem; border-radius: 1rem; background: #fff; box-shadow: inset 0 0 0 2px var(--accent); overflow: hidden; }
+.scratch p { padding: 1rem; color: #7a1f4d; font-family: var(--font-display), Georgia, serif; font-size: 1.6rem; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity 0.6s; }
+.scratch[data-clear="true"] canvas { opacity: 0; pointer-events: none; }
+.scratch[data-clear="true"] p { animation: beat 0.8s ease-in-out 2; }
+.reveal { min-height: 2.75rem; margin-top: 0.5rem; padding: 0.4rem 1rem; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.reveal:disabled { text-decoration: none; cursor: default; }
+.surprise > div > .reveal + .keep { display: flex; margin: 0.75rem auto 0; }
+
+@media (max-width: 30rem) {
+  .boxes button { flex-basis: 8.5rem; min-width: 7rem; }
+}
+@media (max-height: 32rem) {
+  .desk { gap: 0.75rem; }
+  .invitation, .gifts > h1 { font-size: 1.4rem; }
+  .boxes { margin-block: 0; }
+  .boxes button { flex-basis: 7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *, .surprise { animation: none !important; transition-duration: 0.01s !important; transition-delay: 0s !important; }
+}

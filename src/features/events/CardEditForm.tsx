@@ -35,6 +35,7 @@ export function CardEditForm({ card, templates, services, tags, memoryPhotos }: 
   const [page, setPage] = useState<PageDraft>({
     message: card.content.message ?? "",
     from: card.content.from ?? "",
+    surprise: card.content.surprise ?? "",
     qualities: card.content.qualities?.join(", ") ?? "",
     photoIds: card.photoIds,
     track: card.track,

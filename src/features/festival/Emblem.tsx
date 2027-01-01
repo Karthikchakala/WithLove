@@ -1,0 +1,15 @@
+/** A small picture for the front of each festival's card. Anything we don't know gets the flower. */
+const EMBLEMS: Record<string, React.ReactNode> = {
+  "new-year": <>{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <g key={a} transform={`rotate(${a} 50 50)`}><path d="M50 38V16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /><circle cx="50" cy="8" r="3.500" /><circle cx="61" cy="24" r="2" /></g>)}<circle cx="50" cy="50" r="5" /></>,
+  sankranti: <><path d="M50 6L82 42 50 76 18 42z" /><path d="M50 6v70M18 42h64" stroke="var(--door)" strokeWidth="2.500" /><path d="M50 76q-8 8 0 14t-4 8" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" /><path d="M42 84l-7-4v8zM54 88l7-4v8z" /></>,
+  ugadi: <>{[-52, 0, 52].map((a) => <g key={a} transform={`rotate(${a} 50 84)`}><path d="M50 84C32 62 34 30 50 10c16 20 18 52 0 74z" /><path d="M50 78V24" stroke="var(--door)" strokeWidth="2" /></g>)}</>,
+  diwali: <><path d="M50 10c12 15 14 22 14 29a14 14 0 0 1-28 0c0-7 2-14 14-29z" /><path d="M50 28c5 7 6 10 6 13a6 6 0 0 1-12 0c0-3 1-6 6-13z" fill="var(--door)" /><path d="M10 58h80c-4 20-20 30-40 30S14 78 10 58z" /><path d="M20 66h60" stroke="var(--door)" strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" /></>,
+  holi: <>{[[50, 34, 1], [28, 66, 0.8], [72, 66, 0.8]].map(([x, y, s]) => <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M0-26C14-8 18 0 18 9A18 18 0 0 1-18 9C-18 0-14-8 0-26z" />)}<circle cx="14" cy="34" r="4" /><circle cx="86" cy="36" r="4" /><circle cx="50" cy="88" r="4" /></>,
+  rakhi: <><path d="M4 50q12-9 24 0M96 50q-12-9-24 0M4 56q12-9 24 0M96 56q-12-9-24 0" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" />{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <circle key={a} transform={`rotate(${a} 50 52)`} cx="50" cy="34" r="8" />)}<circle cx="50" cy="52" r="12" fill="var(--door)" /><circle cx="50" cy="52" r="7" /></>,
+  chavithi: <><path d="M50 8c4 16 34 32 34 54 0 16-14 24-34 24S16 78 16 62C16 40 46 24 50 8z" /><path d="M50 18v66M50 22C38 40 32 56 34 82M50 22c12 18 18 34 16 60" fill="none" stroke="var(--door)" strokeWidth="2.500" strokeLinecap="round" /></>,
+  eid: <><path d="M62 12a40 40 0 1 0 22 58A33 33 0 1 1 62 12z" /><path d="M76 26l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" /></>,
+  christmas: <><path d="M50 4l4 8 9 1-6 6 1 9-8-4-8 4 1-9-6-6 9-1z" /><path d="M50 24L70 48H60L78 70H62L84 88H16L38 70H22L40 48H30z" /><path d="M45 88h10v9H45z" />{[[44, 50], [58, 62], [38, 78], [60, 81]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="3" fill="var(--door)" />)}</>,
+};
+const FLOWER = <>{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} transform={`rotate(${a} 50 50)`} d="M50 42C38 30 40 14 50 4c10 10 12 26 0 38z" />)}<circle cx="50" cy="50" r="8" fill="var(--door)" /><circle cx="50" cy="50" r="4" /></>;
+
+export const Emblem = ({ id }: { id: string | null }) => <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden>{(id && EMBLEMS[id]) || FLOWER}</svg>;

@@ -131,7 +131,7 @@ export type CardDetail = CardSummary & {
   partnerName: string | null;
   remindDaysBefore: (0 | 1)[];
   lockedUntilDate: boolean;
-  content: { message?: string | null; from?: string | null; qualities?: string[]; happenedOn?: string | null };
+  content: { message?: string | null; from?: string | null; surprise?: string | null; qualities?: string[]; happenedOn?: string | null };
   track: Track | null;
   templateId: string | null;
   firstOpenedAt: string | null;
@@ -223,7 +223,7 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
     const { kind } = input;
     // A memory is only stored, so it has no sending date, reminders or extras.
     const { date, ...page } = input.kind === "memory"
-      ? { date: null, message: input.message, photoIds: input.photoIds, from: null, qualities: [], track: null, templateId: null, remindDaysBefore: [], lockedUntilDate: false }
+      ? { date: null, message: input.message, photoIds: input.photoIds, from: null, surprise: null, qualities: [], track: null, templateId: null, remindDaysBefore: [], lockedUntilDate: false }
       : input;
     const yearly = kind === "birthday" || kind === "anniversary" || (kind === "other" && input.repeatsYearly);
     const onePerson = kind === "birthday" || kind === "letter" || kind === "anniversary";
@@ -264,9 +264,10 @@ export function createEvent(db: Db, input: EventInput, today: string): Promise<s
 }
 
 const isoDate = (d: { year: number | null; month: number; day: number }) => dateIn(d.year!, d.month, d.day);
-const contentOf = (p: Pick<CardEdit, "message" | "from" | "qualities">, happenedOn: CardEdit["happenedOn"]) => ({
+const contentOf = (p: Pick<CardEdit, "message" | "from" | "surprise" | "qualities">, happenedOn: CardEdit["happenedOn"]) => ({
   message: p.message,
   from: p.from,
+  ...(p.surprise && { surprise: p.surprise }),
   qualities: p.qualities,
   happenedOn: happenedOn && isoDate(happenedOn),
 });
@@ -348,7 +349,7 @@ async function updateMemory(tx: Db, card: CardDetail, edit: CardEdit): Promise<s
   const { eventId } = card;
   if (edit.photoIds.length === 0) throw new FormProblem("photoIds", "Add at least one photo");
   await tx.query(`update events set title = $2 where id = $1`, [eventId, edit.title]);
-  const content = contentOf({ message: edit.message, from: null, qualities: [] }, edit.happenedOn);
+  const content = contentOf({ message: edit.message, from: null, surprise: null, qualities: [] }, edit.happenedOn);
   if (edit.personIds) {
     const tagged = [...new Set(edit.personIds)];
     if (tagged.length === 0) throw new FormProblem("personIds", "Choose at least one person");

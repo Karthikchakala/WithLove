@@ -27,7 +27,11 @@ These share one page (`src/features/celebration/`): painted doors that part onto
 and photos below it.
 `card.ts` decides the words and the scene. An anniversary is counted from the wedding date.
 
-`src/features/events/festivals.ts` lists the festivals known by name, with their greeting, scene and date.
+A festival opens as a greeting card instead of doors (`src/features/festival/`), the same one for every festival in its own colours:
+the card, three gifts (a blessing, sweets, a scratch card the owner can write), then the 3D scene as the last surprise.
+Soft music (`public/music`) plays unless a song was chosen.
+
+`src/features/events/festivals.ts` lists the festivals known by name, with their greeting, blessing, scene and date.
 **Once a year, add next year's dates there** for those that follow the moon. Any other festival still works, with the gift box.
 Try them at `/test/scene?title=Diwali&photos=5` (also `kind`, `partner`, `template`, `message`, `quality`).
 

@@ -51,6 +51,8 @@ const page = {
   track: track.nullable().default(null),
   templateId: optional(text(60)),
   from: optional(text(60)),
+  /** Hidden under the scratch card in a festival's greeting card. */
+  surprise: optional(text(120)),
   /** Words for "for being so …" on birthday pages. */
   qualities: z.array(text(30)).max(8, "Use up to 8 words").default([]),
 };
