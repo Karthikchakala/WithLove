@@ -66,3 +66,19 @@ export const createGlowMaterial = (colour: string) =>
       }
     `,
   });
+
+/** A ring spreading on water. The third scale of each instance fades it. */
+export const createRippleMaterial = () =>
+  new THREE.ShaderMaterial({
+    ...flat,
+    vertexShader,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      varying float vLife;
+      void main() {
+        float d = length(vUv * 2.0 - 1.0);
+        float ring = smoothstep(0.7, 0.88, d) * smoothstep(1.0, 0.9, d) + 0.45 * smoothstep(0.35, 0.5, d) * smoothstep(0.64, 0.52, d);
+        gl_FragColor = vec4(0.82, 0.88, 1.0, ring * vLife * 0.75);
+      }
+    `,
+  });

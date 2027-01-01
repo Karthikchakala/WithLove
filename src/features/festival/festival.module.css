@@ -62,16 +62,21 @@
 
 .gifts { display: grid; align-content: center; justify-items: center; gap: 1rem; min-width: 0; color: var(--on-sky, var(--ink)); }
 .gifts > p { margin: 0; font-size: 1.1rem; }
-.boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(0.5rem, 3vw, 2rem); width: min(100%, 44rem); margin-block: 1.5rem; }
-.boxes button { flex: 0 1 11rem; min-width: 8rem; padding: 0.5rem; border: 0; border-radius: 1rem; background: none; cursor: pointer; animation: drop 0.8s var(--wait) backwards cubic-bezier(0.3, 1.5, 0.5, 1); }
+.boxes { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(0rem, 2vw, 1.5rem); width: min(100%, 60rem); margin-block: 2.5rem 1rem; }
+.boxes button { position: relative; flex: 0 1 18rem; min-width: 9.5rem; aspect-ratio: 1; padding: 0.5rem; border: 0; border-radius: 1rem; background: none; cursor: pointer; }
+/* Reaches past the buttons, so a lid or a gift in the air is never cut off. */
+.stage { position: absolute; inset: -6rem -1rem -1.5rem; pointer-events: none; }
+.stage > p { position: absolute; inset: 50% 0 auto; margin: 0; animation: late 0.5s 0.7s backwards; }
+@keyframes late { from { opacity: 0; } }
+.boxes[data-3d="false"] button { animation: drop 0.8s var(--wait) backwards cubic-bezier(0.3, 1.5, 0.5, 1); }
 @keyframes drop { from { opacity: 0; transform: translateY(-14rem) rotate(-12deg); } }
-.boxes svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0.6rem 0.8rem rgb(20 5 30 / 0.3)); }
+.boxes svg { display: block; width: 84%; height: auto; margin: auto; overflow: visible; }
 .boxes button[data-open="false"] svg { transform-origin: 50% 95%; animation: wiggle 3s calc(1.5s + var(--wait)) ease-in-out infinite; }
 @keyframes wiggle { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(-5deg) scale(1.03); } 84% { transform: rotate(5deg) scale(1.03); } 92% { transform: rotate(-3deg); } }
-.lid { transform-origin: 90% 50%; transform-box: fill-box; transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.shine { opacity: 0; transition: opacity 0.6s; }
-.boxes button[data-open="true"] .lid { transform: translate(10px, -16px) rotate(24deg); }
-.boxes button[data-open="true"] .shine { opacity: 1; }
+.lid { transform-origin: 50% 50%; transform-box: fill-box; transition: transform 0.8s cubic-bezier(0.4, 0, 0.3, 1.2); }
+.tissue { transform: translateY(14px) scaleY(0.6); transform-origin: 50% 100%; transform-box: fill-box; transition: transform 0.6s 0.2s; }
+.boxes button[data-open="true"] .lid { transform: translate(42px, 44px) rotate(64deg) scale(0.86); }
+.boxes button[data-open="true"] .tissue { transform: none; }
 .skip { min-height: 2.75rem; padding: 0.4rem 1rem; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
 .last { animation: glow 1.8s ease-in-out infinite; }
 @keyframes glow { 50% { transform: scale(1.06); box-shadow: 0 0 2.5rem var(--accent); } }
@@ -101,13 +106,14 @@
 .surprise > div > .reveal + .keep { display: flex; margin: 0.75rem auto 0; }
 
 @media (max-width: 30rem) {
-  .boxes button { flex-basis: 8.5rem; min-width: 7rem; }
+  .boxes { margin-block: 2rem 0.5rem; }
+  .boxes button { flex-basis: 10rem; min-width: 8rem; }
 }
 @media (max-height: 32rem) {
   .desk { gap: 0.75rem; }
   .invitation, .gifts > h1 { font-size: 1.4rem; }
-  .boxes { margin-block: 0; }
-  .boxes button { flex-basis: 7rem; }
+  .boxes { margin-block: 0.5rem 0; }
+  .boxes button { flex-basis: 9rem; min-width: 7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .page *, .surprise { animation: none !important; transition-duration: 0.01s !important; transition-delay: 0s !important; }

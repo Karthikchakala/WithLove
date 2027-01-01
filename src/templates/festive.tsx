@@ -172,10 +172,20 @@ type FireworksProps = {
   ground: number;
   every?: number;
   power?: number;
+  /** Height of a shoreline that the bursts are also reflected below. */
+  mirror?: number;
 };
 
+/** Turns a spark's place into its reflection, trembling with the water. `line` is the shoreline, as shader code. */
+export const reflected = (line: string) => `
+  at.y = 2.0 * ${line} - at.y;
+  at.x += sin(at.y * 15.0 + time * 1.6) * (0.02 + 0.035 * (${line} - at.y));
+  at.z = -1.35;
+  vAlpha *= at.y > ${line} ? 0.0 : 0.42;
+`;
+
 /** Every spark moves on the graphics chip, so a full sky costs one draw. Tapping sends one up. */
-export function Fireworks({ quality, colours, half, low, high, z, ground, every = 1.3, power = 1.7 }: FireworksProps) {
+export function Fireworks({ quality, colours, half, low, high, z, ground, every = 1.3, power = 1.7, mirror }: FireworksProps) {
   const sparks = Math.round(110 * quality.particles) + 40;
   const time = useClock();
   const next = useRef({ shell: 0, at: 0.4 });
@@ -186,7 +196,7 @@ export function Fireworks({ quality, colours, half, low, high, z, ground, every 
     for (const [name, size] of [["position", 3], ["direction", 3], ["tint", 3], ["born", 1]] as const) {
       geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * size).fill(name === "born" ? -99 : 0), size));
     }
-    const material = new THREE.ShaderMaterial({
+    const sky = (after = "") => new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
       uniforms: { time: { value: 0 }, pixels: { value: 1 }, ground: { value: ground } },
       vertexShader: /* glsl */ `
@@ -211,6 +221,7 @@ export function Fireworks({ quality, colours, half, low, high, z, ground, every 
             vAlpha = (1.0 - smoothstep(0.35, 1.0, life)) * (0.75 + 0.25 * sin(age * 26.0 + own * 40.0));
             size = 0.15 * (1.0 - 0.5 * life);
           }
+          ${after}
           vTint = mix(tint, vec3(1.0, 0.96, 0.85), age < 0.0 ? 0.8 : exp(-5.0 * age));
           vec4 seen = modelViewMatrix * vec4(at, 1.0);
           gl_Position = vAlpha <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * seen;
@@ -227,8 +238,8 @@ export function Fireworks({ quality, colours, half, low, high, z, ground, every 
         }
       `,
     });
-    return { geometry, material };
-  }, [sparks, ground]);
+    return { geometry, material: sky(), water: sky(mirror === undefined ? "" : reflected(mirror.toFixed(3))) };
+  }, [sparks, ground, mirror]);
   useDispose(things);
 
   const launch = (x: number, y: number) => {
@@ -254,16 +265,23 @@ export function Fireworks({ quality, colours, half, low, high, z, ground, every 
     for (const attribute of [born, position, direction, tint]) attribute!.needsUpdate = true;
   };
 
-  useTap(z, (at) => launch(at.x, Math.max(low, at.y)));
+  // Water has its own answer to a tap.
+  useTap(z, (at) => void ((mirror === undefined || at.y > mirror) && launch(at.x, Math.max(low, at.y))));
   useFrame(({ gl, camera, size }) => {
-    const { uniforms } = things.material;
-    uniforms.time!.value = time.current;
-    uniforms.pixels!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)));
+    for (const { uniforms } of [things.material, things.water]) {
+      uniforms.time!.value = time.current;
+      uniforms.pixels!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)));
+    }
     if (time.current < next.current.at) return;
     launch((random() * 2 - 1) * half, low + random() * (high - low));
     next.current.at = time.current + every * (0.5 + random());
   });
-  return <points geometry={things.geometry} material={things.material} frustumCulled={false} renderOrder={1} />;
+  return (
+    <>
+      <points geometry={things.geometry} material={things.material} frustumCulled={false} renderOrder={1} />
+      {mirror !== undefined && <points geometry={things.geometry} material={things.water} frustumCulled={false} renderOrder={1} />}
+    </>
+  );
 }
 
 /* ---------- Lamps and lights ---------- */

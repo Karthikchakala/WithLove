@@ -6,12 +6,15 @@ import * as THREE from "three";
 import { createGlowMaterial } from "@/features/stage/billboards";
 import { Many, seeded, Studio, type Item } from "@/features/stage/parts";
 import type { QualitySettings } from "@/features/stage/quality";
-import { Fireworks, joined, painted, useClock, useHalfWidth, useRows } from "./festive";
+import { Fireworks, joined, reflected, painted, useClock, useHalfWidth, useRows } from "./festive";
 import { fitText, Glow, PrintMesh, siteFont, useDispose, useFraming, usePrints } from "./kit";
 import type { SceneProps } from "./registry";
+import { Dolphins, Lanterns } from "./water";
 
 /** Where the town meets the water. */
 const QUAY = -0.3;
+/** The edge everything above is mirrored at. */
+const SHORE = QUAY - 0.1;
 const COLOURS = ["#ff6b8a", "#ffd166", "#7ee0ff", "#c69bff", "#8dffb0"];
 
 export default function FireworkHarbour({ photos, quality, spell }: SceneProps) {
@@ -26,7 +29,10 @@ export default function FireworkHarbour({ photos, quality, spell }: SceneProps) 
       <directionalLight position={[-4, 6, 6]} intensity={0.8} color="#c8c4ff" />
       <Sea />
       <Town half={half} />
-      <Fireworks quality={quality} colours={COLOURS} half={half * 0.95} low={1} high={2.5} z={-3} ground={QUAY} every={2.4} power={1.1} />
+      <Fireworks quality={quality} colours={COLOURS} half={half * 0.95} low={1} high={2.5} z={-3} ground={QUAY} every={2.4} power={1.1} mirror={SHORE} />
+      <Lanterns count={Math.round((wide ? 9 : 5) + (wide ? 7 : 3) * quality.particles)} half={half} far={-0.72} near={wide ? -3.1 : -3.3} />
+      <Dolphins half={half} top={-1.1} bottom={-2.7} quality={quality} />
+      {Array.from({ length: wide ? (prints.length ? 1 : 2) : 1 }, (_, i) => <Yacht key={i} half={half} order={i} big={wide && !prints.length} />)}
       {spell && <Name words={spell} half={Math.min(half * 0.9, 3.6)} y={wide ? 1.3 : 1.35} quality={quality} />}
       {/* On a laptop only the first row fits below the town. */}
       {spots.slice(0, wide ? Math.ceil(spots.length / (spots.length > Math.floor((half * 0.92 * 2) / 1.95) ? 2 : 1)) : undefined).map((spot, i) => (
@@ -64,7 +70,7 @@ function Name({ words, half, y, quality }: { words: string; half: number; y: num
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(chosen.flatMap(([px, py]) => [((px - 320) / 320) * half, y + ((100 - py) / 320) * half, -1]), 3));
     geometry.setAttribute("own", new THREE.Float32BufferAttribute(chosen.map(() => random()), 1));
-    const material = new THREE.ShaderMaterial({
+    const sparks = (after = "") => new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
       uniforms: { time: { value: 0 }, pixels: { value: 1 }, reach: { value: half }, ground: { value: QUAY } },
       vertexShader: /* glsl */ `
@@ -84,6 +90,7 @@ function Name({ words, half, y, quality }: { words: string; half: number; y: num
           at.xy += 0.012 * vec2(sin(time * 3.0 + own * 40.0), cos(time * 2.6 + own * 31.0));
           float twinkle = 0.72 + 0.28 * sin(time * 9.0 + own * 60.0);
           vAlpha = time < 0.6 ? 0.0 : step(0.001, up) * twinkle * (1.0 - smoothstep(0.2, 1.4, fall));
+          ${after}
           float hot = 1.0 - smoothstep(0.0, 0.5, t - go - 1.0);
           vTint = mix(mix(vec3(1.0, 0.78, 0.3), vec3(1.0, 0.5, 0.65), along), vec3(1.0), hot * 0.8);
           vec4 seen = modelViewMatrix * vec4(at, 1.0);
@@ -101,16 +108,55 @@ function Name({ words, half, y, quality }: { words: string; half: number; y: num
         }
       `,
     });
-    return { geometry, material };
+    return { geometry, material: sparks(), water: sparks(reflected(SHORE.toFixed(3))) };
   }, [words, half, y, quality.particles]);
   useDispose(things);
   const time = useClock();
   useFrame(({ gl, camera, size }) => {
-    const { uniforms } = things.material;
-    uniforms.time!.value = time.current;
-    uniforms.pixels!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)));
+    for (const { uniforms } of [things.material, things.water]) {
+      uniforms.time!.value = time.current;
+      uniforms.pixels!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)));
+    }
   });
-  return <points geometry={things.geometry} material={things.material} frustumCulled={false} renderOrder={2} />;
+  return [things.material, things.water].map((material, i) => <points key={i} geometry={things.geometry} material={material} frustumCulled={false} renderOrder={2} />);
+}
+
+/** A sailing boat crossing slowly, lamp lit, with no photo to carry. */
+function Yacht({ half, order, big }: { half: number; order: number; big: boolean }) {
+  const things = useMemo(() => {
+    const cloth = (points: [number, number][], colour: string) => painted(new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)))), colour);
+    const [main, trim] = order ? ["#8fd3e8", "#ffffff"] : ["#fff1da", "#ff8a6b"];
+    const hull = new THREE.Shape([[-0.62, 0.12], [0.74, 0.18], [0.46, -0.12], [-0.44, -0.12]].map(([x, y]) => new THREE.Vector2(x, y)));
+    return {
+      boat: joined([
+        painted(new THREE.ExtrudeGeometry(hull, { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15), order ? "#345c9c" : "#b8433a"),
+        painted(new THREE.BoxGeometry(1.24, 0.045, 0.33).translate(0.03, 0.145, 0), "#fff1da"),
+        painted(new THREE.CylinderGeometry(0.018, 0.026, 1.5, 8).translate(0, 0.85, 0), "#8a5a36"),
+        cloth([[-0.04, 0.3], [-0.04, 1.52], [-0.3, 0.95], [-0.6, 0.3]], main), cloth([[-0.04, 0.3], [-0.04, 0.5], [-0.53, 0.5], [-0.6, 0.3]], trim).translate(0, 0, 0.004),
+        cloth([[0.05, 0.3], [0.62, 0.28], [0.3, 0.9], [0.05, 1.38]], trim),
+      ]),
+      lamp: createGlowMaterial("#ffcf7a"),
+    };
+  }, [order]);
+  useDispose(things);
+  const boat = useRef<THREE.Group>(null);
+  const time = useClock();
+  const size = big ? 0.95 - order * 0.3 : 0.42;
+  const y = big ? -1.55 + order * 0.5 : -0.78;
+  useFrame(() => {
+    const t = time.current;
+    const reach = half + 1;
+    const way = order ? -1 : 1;
+    const along = (((t * (0.07 - order * 0.02) + reach * (order ? 1.45 : 0.62)) % (reach * 2)) - reach) * way;
+    boat.current!.position.set(along, y + Math.sin(t * 1.1 + order * 2) * 0.025, big ? -0.4 - order * 0.2 : -0.7);
+    boat.current!.rotation.set(0, (way > 0 ? 0 : Math.PI) + Math.sin(t * 0.4) * 0.1, Math.sin(t * 0.9 + order) * 0.03);
+  });
+  return (
+    <group ref={boat} scale={size}>
+      <mesh geometry={things.boat}><meshStandardMaterial vertexColors roughness={0.7} side={THREE.DoubleSide} /></mesh>
+      <group position={[0.5, 0.3, 0.1]}><Glow material={things.lamp} size={[size, size]} strength={0.85} /></group>
+    </group>
+  );
 }
 
 /** A small sailing boat with a photo for a sail. */
@@ -223,7 +269,7 @@ function Sea() {
         void main() {
           float deep = clamp(-vAt.y / 4.0, 0.0, 1.0);
           float wave = sin(vAt.y * 17.0 + time * 1.3 + sin(vAt.x * 1.1 + vAt.y * 2.0 + time * 0.5) * 0.9);
-          float x = vAt.x + wave * (0.03 + deep * 0.06);
+          float x = vAt.x + wave * (0.012 + deep * 0.03);
           float cell = floor(x * 2.6);
           float streak = smoothstep(0.42, 0.0, abs(fract(x * 2.6) - 0.5)) * step(0.35, hash(cell));
           vec3 lamp = mix(vec3(1.0, 0.75, 0.38), vec3(1.0, 0.45, 0.6), hash(cell + 7.0));

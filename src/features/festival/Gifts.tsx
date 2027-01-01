@@ -1,38 +1,74 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import type { Greeting } from "@/features/celebration/card";
+import { orGiveUp } from "@/features/stage/orGiveUp";
+import type { QualitySettings } from "@/features/stage/quality";
+import type { Spot } from "./Gifts3D";
 import styles from "./festival.module.css";
+
+const Gifts3D = dynamic(() => orGiveUp(import("./Gifts3D")), { ssr: false });
 
 /** Box, lid and ribbon colours, and what's inside. */
 const GIFTS = [
-  { id: "blessing", label: "First gift", box: "#c2185b", lid: "#e0407c", ribbon: "#f6c667" },
-  { id: "sweets", label: "Second gift", box: "#2f7d6b", lid: "#43a08a", ribbon: "#ffe0e9" },
-  { id: "scratch", label: "Third gift", box: "#6a4bb0", lid: "#8a6ad0", ribbon: "#ffd98a" },
+  { id: "blessing", label: "First gift", box: "#c2185b", lid: "#e0407c", ribbon: "#f6c667", pattern: "dots" },
+  { id: "sweets", label: "Second gift", box: "#2f7d6b", lid: "#43a08a", ribbon: "#ffb3c8", pattern: "stripes" },
+  { id: "scratch", label: "Third gift", box: "#6a4bb0", lid: "#8a6ad0", ribbon: "#ffd98a", pattern: "stars" },
 ] as const;
 export type GiftId = (typeof GIFTS)[number]["id"];
 
-type Props = { greeting: Greeting; from: string | null; opened: readonly GiftId[]; onOpen: (id: GiftId) => void; onLast: () => void };
+type Props = { greeting: Greeting; from: string | null; opened: readonly GiftId[]; onOpen: (id: GiftId) => void; onLast: () => void; quality: QualitySettings | null; onGiveUp: (reason: string) => void };
+
+/** How long the lid takes to come off before the gift itself is shown, in milliseconds. */
+const [OPENING, OPENING_FLAT] = [1900, 800];
 
 /** Three boxes to open in any order, then one more. */
-export function Gifts({ greeting, from, opened, onOpen, onLast }: Props) {
+export function Gifts({ greeting, from, opened, onOpen, onLast, quality, onGiveUp }: Props) {
   const [showing, setShowing] = useState<GiftId | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   useEffect(() => { if (showing) dialog.current?.showModal(); }, [showing]);
+  const boxes = useRef<HTMLDivElement>(null);
+  const [spots, setSpots] = useState<Spot[]>([]);
+  const [ready, setReady] = useState(false);
+  const opening = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (opening.current && clearTimeout(opening.current)), []);
+  useLayoutEffect(() => {
+    const row = boxes.current!;
+    const measure = () => {
+      const [stage, ...buttons] = [...row.children] as HTMLElement[];
+      // Not getBoundingClientRect, which an animation on the page could throw off.
+      setSpots(buttons.map((b) => ({ x: b.offsetLeft + b.offsetWidth / 2 - stage!.offsetLeft, y: b.offsetTop + b.offsetHeight * 0.8 - stage!.offsetTop, width: b.offsetWidth })));
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  const open = (id: GiftId) => {
+    if (opening.current) return;
+    if (opened.includes(id)) return setShowing(id);
+    onOpen(id);
+    // Long enough to watch the lid come off.
+    opening.current = setTimeout(() => { opening.current = null; setShowing(id); }, quality ? OPENING : OPENING_FLAT);
+  };
   const left = GIFTS.length - opened.length;
 
   return (
     <section className={styles.gifts}>
       <h1 ref={title} tabIndex={-1}>{left === 0 ? "One last surprise" : "Gifts for you"}</h1>
       <p role="status">{left === 0 ? "The biggest one. Ready?" : left === GIFTS.length ? "Tap a box to open it" : left === 1 ? "1 more to open" : `${left} more to open`}</p>
-      <div className={styles.boxes}>
+      <div ref={boxes} className={styles.boxes} data-3d={!!quality}>
+        <div className={styles.stage} aria-hidden>
+          {quality && <Gifts3D gifts={GIFTS.map((g) => ({ id: g.id, wrapping: g, open: opened.includes(g.id) }))} spots={spots} quality={quality} onReady={() => setReady(true)} onGiveUp={onGiveUp} />}
+          {quality && !ready && <p>Wrapping your gifts</p>}
+        </div>
         {GIFTS.map((g, i) => (
           <button key={g.id} data-open={opened.includes(g.id)} aria-label={`${g.label}${opened.includes(g.id) ? ", opened. Look again" : ""}`}
             style={{ "--box": g.box, "--lid": g.lid, "--ribbon": g.ribbon, "--wait": `${i * 0.5}s` } as CSSProperties}
-            onClick={() => { onOpen(g.id); setShowing(g.id); }}>
-            <Box />
+            onClick={() => open(g.id)}>
+            {!quality && <Box />}
           </button>
         ))}
       </div>
@@ -54,14 +90,19 @@ export function Gifts({ greeting, from, opened, onOpen, onLast }: Props) {
 
 const Found = ({ title, children }: { title: string; children: ReactNode }) => <><h2>{title}</h2>{children}</>;
 
+/** Drawn boxes, for devices that don't show 3D. */
 const Box = () => (
-  <svg viewBox="0 0 120 130" aria-hidden>
-    <ellipse cx="60" cy="122" rx="44" ry="5" fill="#000" opacity=".16" />
-    <g className={styles.shine}><path d="M60 64L20 4h80z" fill="#fff3b8" opacity=".55" /><path d="M60 64L42 0h36z" fill="#fff" opacity=".6" /></g>
-    <path d="M20 62h80v54a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6z" fill="var(--box)" /><path d="M52 62h16v60H52z" fill="var(--ribbon)" /><path d="M20 62h80v7H20z" opacity=".18" />
+  <svg viewBox="0 0 130 140" aria-hidden>
+    <ellipse cx="62" cy="128" rx="52" ry="8" fill="#000" opacity=".2" />
+    <path d="M10 66l50-15 50 13-48 17z" fill="#4a2b1d" /><path d="M10 66l50-15v30z" fill="#e9dcc8" /><path d="M110 64L60 51v31z" fill="#cdbda6" />
+    <g className={styles.tissue}><path d="M22 68l6-25 10 12 8-22 10 17 12-24 8 22 12-14 4 20 10-9-2 21-38 15z" fill="#fff" /><path d="M28 43l6 28 12-38 2 42 20-49-4 50 22-44-4 40 20-22-8 18z" fill="var(--ribbon)" opacity=".4" /></g>
+    <path d="M10 66l52 15v50l-52-16z" fill="var(--box)" /><path d="M62 81l48-17v49l-48 18z" fill="var(--box)" /><path d="M62 81l48-17v49l-48 18z" opacity=".22" />
+    <path d="M30 72l13 4v49l-13-4z" fill="var(--ribbon)" /><path d="M80 75l13-5v49l-13 5z" fill="var(--ribbon)" /><path d="M80 75l13-5v49l-13 5z" opacity=".18" />
     <g className={styles.lid}>
-      <path d="M60 44C52 22 27 18 28 32c1 10 19 13 32 12zM60 44c8-22 33-26 32-12-1 10-19 13-32 12z" fill="none" stroke="var(--ribbon)" strokeWidth="6" strokeLinejoin="round" />
-      <rect x="14" y="44" width="92" height="20" rx="4" fill="var(--lid)" /><path d="M51 44h18v20H51z" fill="var(--ribbon)" />
+      <path d="M6 57l56 17v15L6 72z" fill="var(--lid)" /><path d="M62 74l53-19v15L62 89z" fill="var(--lid)" /><path d="M62 74l53-19v15L62 89z" opacity=".22" />
+      <path d="M6 57l54-16 55 14-53 19z" fill="var(--lid)" /><path d="M6 57l54-16 55 14-53 19z" fill="#fff" opacity=".16" />
+      <path d="M28 64l60-16 13 3-59 17v15l-14-4z" fill="var(--ribbon)" /><path d="M31 50l12-4 54 16v15l-13 4V66z" fill="var(--ribbon)" />
+      <path d="M62 55C50 28 22 30 26 43c3 10 22 13 36 12zM62 55c8-28 38-30 36-16-2 11-22 17-36 16z" fill="var(--ribbon)" stroke="#0003" /><path d="M58 52C48 38 34 36 34 42c1 6 14 9 24 10zM66 52c8-15 24-20 24-13-1 7-14 12-24 13z" fill="#0003" /><ellipse cx="62" cy="54" rx="7" ry="6" fill="var(--ribbon)" stroke="#0003" />
     </g>
   </svg>
 );

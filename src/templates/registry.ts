@@ -129,7 +129,7 @@ export const TEMPLATES: readonly Template[] = [
     kinds: ["birthday", "festival", "other"],
     photos: [1, 6],
     budget,
-    hint: "Tap the sky for fireworks",
+    hint: "Tap the sky or the water",
     sky: { background: "linear-gradient(#080a2c, #1d1c58 45%, #4c3183 68%, #7a4a8f)", text: "light" },
     doors: ["#15194f", "#ffd166"],
   },

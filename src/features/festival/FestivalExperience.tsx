@@ -28,9 +28,9 @@ export function FestivalExperience({ card, greeting, onBegin }: { card: SceneCar
   const has3D = quality.settings !== null;
 
   useEffect(() => onStepChange(setStep), []);
-  // Fetched while they read the card, so the last surprise opens at once.
+  // Fetched while they read the card, so the gifts and the last surprise open at once.
   useEffect(() => {
-    if (has3D && step === CARD) void Promise.all([import("@/templates/Gift3D"), SCENES[template.id]?.()]).catch(() => {});
+    if (has3D && step === CARD) void Promise.all([import("./Gifts3D"), import("@/templates/Gift3D"), SCENES[template.id]?.()]).catch(() => {});
   }, [has3D, step, template]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -61,7 +61,7 @@ export function FestivalExperience({ card, greeting, onBegin }: { card: SceneCar
       <div className={styles.rays} aria-hidden />
       <Party />
       {step === GIFTS ? (
-        <Gifts greeting={greeting} from={card.from} opened={opened} onOpen={(id) => setOpened((now) => (now.includes(id) ? now : [...now, id]))} onLast={() => go(LAST)} />
+        <Gifts greeting={greeting} from={card.from} opened={opened} onOpen={(id) => setOpened((now) => (now.includes(id) ? now : [...now, id]))} onLast={() => go(LAST)} quality={quality.settings} onGiveUp={quality.giveUp} />
       ) : (
         <div className={styles.desk}>
           {!isOpen && <h1 className={styles.invitation}>{card.invitation}</h1>}
