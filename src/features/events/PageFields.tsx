@@ -55,7 +55,7 @@ export type Services = { ai: boolean; drive: boolean };
 
 /** What they get when no template is chosen. */
 const BEST_MATCH = { label: "Best match", hint: "Picks the 3D scene made for the occasion." };
-const FESTIVAL_MATCH = { label: "Best match", hint: "The last surprise, after the card and its gifts. Picks the 3D scene made for the festival." };
+const FESTIVAL_MATCH = { label: "Best match", hint: "The last surprise, after the card. Picks the 3D scene made for the festival." };
 
 /** The part every category shares: words, photos, song and when to remind you. A memory is only its photos and words. */
 export function PageFields({ kind, value, onChange, onBusy, errors, templates, services, subject, memoryPhotos = [] }: Props) {
@@ -85,11 +85,11 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
           {(p) => <input {...p} className="input" value={value.qualities} onChange={(e) => set("qualities", e.target.value)} placeholder="funny, brave, kind" />}
         </Field>
       )}
-      <Field label="Signed as (optional)" hint="Your name as they'll see it" error={errors.from}>
+      <Field label="Signed as (optional)" hint={festival ? "Shown as \"by …\" on the first and last pages. Leave it empty for Karthik." : "Your name as they'll see it"} error={errors.from}>
         {(p) => <input {...p} className="input" value={value.from} onChange={(e) => set("from", e.target.value)} />}
       </Field>
       {festival && (
-        <Field label="Scratch card surprise (optional)" hint="Hidden in their third gift. Leave it empty and they find a lucky word." error={errors.surprise}>
+        <Field label="P.S. (optional)" hint="One more line under your message in the card." error={errors.surprise}>
           {(p) => <input {...p} className="input" maxLength={120} value={value.surprise} onChange={(e) => set("surprise", e.target.value)} placeholder="Coffee on me this weekend" />}
         </Field>
       )}

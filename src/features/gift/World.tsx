@@ -67,7 +67,7 @@ export function World({ template, gift, heading: words, notes = [], spell = null
         <header ref={header}>
           <h1 ref={heading} tabIndex={-1}>{words}</h1>
           {notes.map((note) => <p key={note.text} lang={note.lang}>{note.text}</p>)}
-          {!gift.message && gift.from && <p>From {gift.from}</p>}
+          {!gift.message && gift.from && <p>{gift.name ? "From" : "by"} {gift.from}</p>}
         </header>
         <div className={styles.controls}>
           {quality && template.hint && <p>{template.hint}</p>}

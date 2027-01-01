@@ -118,18 +118,18 @@ describe("celebration pages", () => {
     expect(card({ title: "New Year", year: 2028 })).toMatchObject({ spell: "2028", templateId: "midnight-fireworks" });
   });
   it("give every festival a greeting card with music, and nothing else one", () => {
-    const asha = card({}).greeting!;
-    expect(asha).toMatchObject({ festival: "diwali", surprise: null });
+    expect(card({}).greeting).toMatchObject({ festival: "diwali", ps: null });
     expect(card({}).track).toMatchObject({ title: "Soft festival tune" });
-    expect(card({ content: { surprise: " Coffee on me " } }).greeting!.surprise).toBe("Coffee on me");
-    // The same word each time they look.
-    expect(card({ title: "Onam" }).greeting).toMatchObject({ festival: null, lucky: asha.lucky });
+    expect(card({ content: { surprise: " Coffee on me " } }).greeting!.ps).toBe("Coffee on me");
+    expect(card({ title: "Onam" }).greeting).toMatchObject({ festival: null });
     for (const f of FESTIVALS) expect(card({ title: f.name }).greeting).toMatchObject({ festival: f.id, inside: f.wish });
-    for (const message of [null, "Hi"]) for (const title of ["Diwali", "Onam"]) {
-      const { inside, blessing } = card({ title, content: { message } }).greeting!;
-      expect(inside).not.toBe(blessing);
-    }
+    expect(card({ content: { message: "Hi" } }).greeting!.inside).toBe("Hi");
     expect([card(wedding).greeting, card(wedding).track]).toEqual([null, null]);
+  });
+  it("sign festivals as Karthik unless another name is given", () => {
+    expect(card({}).from).toBe("Karthik");
+    expect(card({ content: { from: "Karthik and family" } }).from).toBe("Karthik and family");
+    expect(card(wedding).from).toBeNull();
   });
   it("work out the anniversary from the wedding date", () => {
     expect(card({ ...wedding, partnerName: "Ravi" })).toMatchObject({

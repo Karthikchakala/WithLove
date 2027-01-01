@@ -11,11 +11,8 @@ export type Greeting = {
   festival: string | null;
   /** The owner's message, or a wish for this festival. */
   inside: string;
-  /** In the first gift. Never the same words as inside the card. */
-  blessing: string;
-  /** The owner's words for the scratch card, or a lucky word without any. */
-  surprise: string | null;
-  lucky: string;
+  /** One more line from the owner, under the message. */
+  ps: string | null;
 };
 
 /** A page that opens straight into a 3D scene: festivals, anniversaries and other occasions. */
@@ -50,10 +47,8 @@ export function sceneFor(kind: EventKind, title: string, chosen: string | null |
   return (kind === "festival" && findFestival(title)?.templateId) || "gift-box";
 }
 
-const LUCKY = ["Joy", "Courage", "Adventure", "Laughter", "Calm", "Good news", "Success", "Wonder"];
-/** The same person always finds the same word, however often they look. */
-const luckyFor = (name: string) => LUCKY[[...name].reduce((sum, c) => sum + c.codePointAt(0)!, 0) % LUCKY.length]!;
-const ANY_BLESSING = "May you always have someone to laugh with, something to look forward to, and a full plate at the end of the day.";
+/** Who festival greetings come from unless another name is given. */
+const OWNER = "Karthik";
 const ANY_WISH = "May this day bring you good food, loud laughter and everyone you love around one table.";
 
 const longDate = (date: string) =>
@@ -88,9 +83,10 @@ export function toSceneCard(row: SceneRow, photoBase = ""): SceneCard {
       return {
         ...base,
         name: null,
+        from: gift.from ?? OWNER,
         invitation: "Something for you",
         track: gift.track ?? FESTIVAL_MUSIC,
-        greeting: { festival: festival?.id ?? null, inside: gift.message ?? festival?.wish ?? ANY_WISH, blessing: (gift.message && festival?.wish) || ANY_BLESSING, surprise: readSurprise(row.content), lucky: luckyFor(gift.name) },
+        greeting: { festival: festival?.id ?? null, inside: gift.message ?? festival?.wish ?? ANY_WISH, ps: readSurprise(row.content) },
         heading: greeting,
         notes: festival?.telugu ? [{ text: festival.telugu, lang: "te" }] : [],
         // The card's year, so an old link never changes its mind.
