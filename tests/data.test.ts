@@ -212,7 +212,7 @@ describe("links", () => {
       const [id] = await create({ personIds: [p], ...input });
       await events.setStatus(db, id!, "ready");
       const { token } = (await events.getCard(db, id!))!;
-      expect(await loadPublicCard(db, token, new Date(indiaNoon(day).getTime() - 86_400_000))).toEqual({ state: "locked", name: "Party", opensOn: day });
+      expect(await loadPublicCard(db, token, new Date(indiaNoon(day).getTime() - 86_400_000))).toEqual({ state: "locked", name: input.kind === "festival" ? null : "Party", opensOn: day });
       return (await loadPublicCard(db, token, indiaNoon(day))) as { card: object };
     };
     const [festival, anniversary, other] = [
@@ -220,7 +220,7 @@ describe("links", () => {
       await open({ kind: "anniversary", partnerName: "Meera", date: { month: 2, day: 3, year: 2020 } }, "2027-02-03"),
       await open({ kind: "other", title: "Farewell", repeatsYearly: false, templateId: "balloon-sky", date: { month: 5, day: 2, year: 2027 } }, "2027-05-02"),
     ];
-    expect(festival.card).toMatchObject({ kind: "scene", heading: "Happy New Year, Party", spell: "2027", message: "Cheers", templateId: "midnight-fireworks" });
+    expect(festival.card).toMatchObject({ kind: "scene", heading: "Happy New Year", spell: "2027", message: "Cheers", templateId: "midnight-fireworks" });
     expect(anniversary.card).toMatchObject({ kind: "scene", heading: "Happy 7th anniversary, Party & Meera", templateId: "golden-rings" });
     expect(other.card).toMatchObject({ kind: "scene", heading: "Farewell", notes: [{ text: "For Party" }], templateId: "balloon-sky" });
   });

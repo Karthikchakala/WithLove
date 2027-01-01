@@ -26,12 +26,14 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0]!;
 /** Gathers what may be shared. "Never mention" notes stay here, as do notes the owner has kept back. */
 export async function draftRequest(db: Db, input: DraftInput): Promise<DraftRequest> {
   const { personId, cardId, newName, ...rest } = input;
-  const person = personId ? await getPerson(db, personId) : null;
+  // A festival's greeting names no one, so nothing about them is shared either.
+  const common = input.kind === "festival";
+  const person = personId && !common ? await getPerson(db, personId) : null;
   if (!person) {
     if (!newName && (input.kind === "letter" || input.kind === "birthday" || input.kind === "anniversary")) {
       throw new FormProblem("form", "Choose who this is for first.");
     }
-    return { ...rest, name: newName ? firstName(newName) : "not given, because this goes to several friends; don't use a name", notes: [], earlier: [] };
+    return { ...rest, name: newName && !common ? firstName(newName) : "not given, because this may go to several friends; don't use a name", notes: [], earlier: [] };
   }
   const [notes, earlier] = await Promise.all([
     db.query<{ kind: string; body: string }>(

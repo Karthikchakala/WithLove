@@ -7,7 +7,7 @@ import { clockError } from "./clock";
 import styles from "./countdown.module.css";
 
 /** Shown when a link is opened before its date. */
-export function Countdown({ name, opensAt, serverNow }: { name: string; opensAt: number; serverNow: number }) {
+export function Countdown({ name, opensAt, serverNow }: { name: string | null; opensAt: number; serverNow: number }) {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     const fast = clockError(serverNow);
@@ -37,7 +37,7 @@ export function Countdown({ name, opensAt, serverNow }: { name: string; opensAt:
     <main className={styles.page}>
       <Backdrop />
       <GiftBox excited />
-      <h1>Not yet, {name}</h1>
+      <h1>Not yet{name && `, ${name}`}</h1>
       <p>Something is waiting for you. It opens on {date}.</p>
       <dl className={styles.clock} style={{ visibility: left === null ? "hidden" : "visible" }}>
         {parts.map(([label, value]) => (

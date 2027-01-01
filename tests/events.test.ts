@@ -110,10 +110,11 @@ describe("celebration pages", () => {
   it("counts like people do", () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 25, 50, 101, 111].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "25th", "50th", "101st", "111th"]);
   });
-  it("greet each festival by name, in Telugu too where we know it", () => {
-    expect(card({})).toMatchObject({ heading: "Happy Diwali, Asha", notes: [{ lang: "te" }], templateId: "festival-of-lights", spell: null });
-    expect(card({ title: "Eid" })).toMatchObject({ heading: "Eid Mubarak, Asha", notes: [], templateId: "lantern-lake" });
-    expect(card({ title: "Onam" })).toMatchObject({ heading: "Happy Onam, Asha", templateId: "gift-box" });
+  it("greet each festival in Telugu too where we know it, and never say who it's for", () => {
+    expect(card({})).toMatchObject({ heading: "Happy Diwali", notes: [{ lang: "te" }], templateId: "festival-of-lights", spell: "Diwali" });
+    expect(card({ title: "Eid" })).toMatchObject({ heading: "Eid Mubarak", notes: [], templateId: "lantern-lake" });
+    expect(card({ title: "Onam" })).toMatchObject({ heading: "Happy Onam", templateId: "gift-box" });
+    for (const title of ["Diwali", "Onam", "New Year"]) expect(JSON.stringify(card({ title }))).not.toContain("Asha");
     expect(card({ title: "New Year", year: 2028 })).toMatchObject({ spell: "2028", templateId: "midnight-fireworks" });
   });
   it("give every festival a greeting card with music, and nothing else one", () => {

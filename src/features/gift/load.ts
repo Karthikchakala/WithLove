@@ -35,7 +35,7 @@ export type PublicCard =
   | { state: "open"; card: GiftCard; closesAt: number | null }
   /** Says nothing about what was inside. */
   | { state: "expired" }
-  | { state: "locked"; name: string; opensOn: string };
+  | { state: "locked"; name: string | null; opensOn: string };
 
 const isToken = (token: string) => /^[\w-]{22,64}$/.test(token);
 

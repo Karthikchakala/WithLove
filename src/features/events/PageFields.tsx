@@ -76,7 +76,7 @@ export function PageFields({ kind, value, onChange, onBusy, errors, templates, s
   }
   return (
     <>
-      <Field label={letter ? "Your letter" : birthday ? "Letter (optional)" : "Message (optional)"} hint={letter ? undefined : birthday ? "Slides out of the envelope. Leave it empty and a short birthday letter is written for you." : festival ? "Inside the greeting card. Leave it empty and a short wish for the festival is there instead." : "You can write this later"} error={errors.message}>
+      <Field label={letter ? "Your letter" : birthday ? "Letter (optional)" : "Message (optional)"} hint={letter ? undefined : birthday ? "Slides out of the envelope. Leave it empty and a short birthday letter is written for you." : festival ? "Inside the greeting card. Leave it empty and a short wish for the festival is there instead. Their name isn't shown anywhere, so the same greeting suits everyone." : "You can write this later"} error={errors.message}>
         {(p) => <textarea {...p} className="input" rows={letter ? 12 : 5} value={value.message} onChange={(e) => set("message", e.target.value)} />}
       </Field>
       <div className="!mt-0"><WriteHelp subject={{ kind, ...subject }} ready={services.ai} onUse={(message) => set("message", message)} /></div>

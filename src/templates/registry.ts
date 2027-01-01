@@ -125,7 +125,7 @@ export const TEMPLATES: readonly Template[] = [
   {
     id: "firework-harbour",
     name: "Firework Harbour",
-    concept: "Fireworks over a low-poly harbour spell out their name.",
+    concept: "Fireworks over a low-poly harbour spell out their name, or the festival's.",
     kinds: ["birthday", "festival", "other"],
     photos: [1, 6],
     budget,

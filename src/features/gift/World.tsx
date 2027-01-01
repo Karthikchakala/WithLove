@@ -17,7 +17,7 @@ const Gift3D = dynamic(() => orGiveUp(import("@/templates/Gift3D")), { ssr: fals
 
 type Props = {
   template: Template;
-  gift: Gift;
+  gift: Omit<Gift, "name"> & { name: string | null };
   heading: string;
   notes?: { text: string; lang?: string }[];
   /** Something for the scene to spell out instead of their name. */

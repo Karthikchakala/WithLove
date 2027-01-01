@@ -29,7 +29,7 @@ and photos below it.
 
 A festival opens as a greeting card instead of doors (`src/features/festival/`), the same one for every festival in its own colours:
 the card, three gifts (a blessing, sweets, a scratch card the owner can write), then the 3D scene as the last surprise.
-Soft music (`public/music`) plays unless a song was chosen.
+It never shows who it's for: the name isn't even sent to the page. Soft music (`public/music`) plays unless a song was chosen.
 
 `src/features/events/festivals.ts` lists the festivals known by name, with their greeting, blessing, scene and date.
 **Once a year, add next year's dates there** for those that follow the moon. Any other festival still works, with the gift box.

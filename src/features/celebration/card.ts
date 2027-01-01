@@ -19,7 +19,9 @@ export type Greeting = {
 };
 
 /** A page that opens straight into a 3D scene: festivals, anniversaries and other occasions. */
-export type SceneCard = Gift & {
+export type SceneCard = Omit<Gift, "name"> & {
+  /** Null for festivals, whose greeting is the same for everyone. */
+  name: string | null;
   /** On the closed doors, before anything is given away. */
   invitation: string;
   heading: string;
@@ -85,12 +87,14 @@ export function toSceneCard(row: SceneRow, photoBase = ""): SceneCard {
       const greeting = festival?.greeting ?? (/^(happy|merry|blessed)\b/i.test(row.title) ? row.title : `Happy ${row.title}`);
       return {
         ...base,
+        name: null,
+        invitation: "Something for you",
         track: gift.track ?? FESTIVAL_MUSIC,
         greeting: { festival: festival?.id ?? null, inside: gift.message ?? festival?.wish ?? ANY_WISH, blessing: (gift.message && festival?.wish) || ANY_BLESSING, surprise: readSurprise(row.content), lucky: luckyFor(gift.name) },
-        heading: `${greeting}, ${gift.name}`,
+        heading: greeting,
         notes: festival?.telugu ? [{ text: festival.telugu, lang: "te" }] : [],
         // The card's year, so an old link never changes its mind.
-        spell: festival?.id === "new-year" ? String(row.year) : null,
+        spell: festival?.id === "new-year" ? String(row.year) : (festival?.name ?? row.title),
       };
     }
     default:

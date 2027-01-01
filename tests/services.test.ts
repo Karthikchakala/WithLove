@@ -169,6 +169,15 @@ describe("writing help", () => {
     await expect(draftRequest(db, wanted({ kind: "letter" }))).rejects.toMatchObject({ field: "form" });
     expect((await draftRequest(db, wanted({ kind: "festival", title: "Diwali" }))).notes).toEqual([]);
   });
+  it("writes festival greetings without a name, even for one person", async () => {
+    const id = await person("Asha");
+    await addNote(db, id, { kind: "joke", body: "burnt the maggi", aiAllowed: true });
+    for (const who of [{ personId: id }, { newName: "Asha" }]) {
+      const sent = JSON.stringify(draftBody(await draftRequest(db, wanted({ kind: "festival", title: "Diwali", ...who }))));
+      expect(sent).toContain("don't use a name");
+      for (const private_ of ["Asha", "maggi"]) expect(sent).not.toContain(private_);
+    }
+  });
   it("shows earlier messages, but not the one being written", async () => {
     const id = await person("Asha");
     const card = await birthday(id, { message: "This year's words" });
@@ -293,6 +302,8 @@ describe("undo for delete", () => {
   it("remembers who was paused", async () => {
     const asha = await person("Asha");
     await setPaused(db, asha, true);
+    // No one pauses and deletes within the same millisecond, but a test can, and the two times tell them apart.
+    await db.query("update friends set archived_at = archived_at - interval '1 minute' where id = $1", [asha]);
     await deletePerson(db, asha);
     await restorePerson(db, asha);
     expect((await getPerson(db, asha))?.paused).toBe(true);
